@@ -1,21 +1,36 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Crown,
+  Globe2,
+  Heart,
+  Lock,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductArt } from "@/components/product/product-art";
-import { ProductGrid } from "@/components/product/product-card";
-import { WaitlistForm } from "@/components/waitlist/waitlist-form";
+import { ProductCard } from "@/components/product/product-card";
 import { getFacets, listBrands, listNewDrops } from "@/lib/data/catalog";
 import { STYLE_LABELS } from "@/lib/format";
-import { STYLE_TAGS, type ProductType, type StyleTag } from "@/lib/types";
+import type { ProductType, StyleTag } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-/* Brand language: docs/design/homepage-inspo.png, applied with restraint —
-   one idea per section, products carry the page, lime only on the main action.
-   Photography is placeholder art until real campaign images are supplied. */
+/* Layout follows docs/design/homepage-inspo.png section for section (D-049):
+   dark hero with trust row → shop by style → dark brand band → trending pieces
+   → values + stay-in-the-loop. Photography is placeholder art until real
+   campaign images are supplied. Claims are kept to what v1 actually does. */
+
+const HOME_STYLES: StyleTag[] = ["baggy", "y2k", "minimalist", "graphic", "vintage"];
 
 const STYLE_ART: Record<StyleTag, { type: ProductType; tone: string }> = {
-  baggy: { type: "hoodie", tone: "#2a2a2a" },
-  y2k: { type: "t-shirt", tone: "#A9C3E6" },
-  minimalist: { type: "sweatshirt", tone: "#C9B48E" },
+  baggy: { type: "hoodie", tone: "#232323" },
+  y2k: { type: "t-shirt", tone: "#7E93B5" },
+  minimalist: { type: "sweatshirt", tone: "#B49E78" },
   graphic: { type: "t-shirt", tone: "#151515" },
   vintage: { type: "jacket", tone: "#1F4D36" },
   utility: { type: "cargo-pants", tone: "#4F5B3A" },
@@ -24,11 +39,53 @@ const STYLE_ART: Record<StyleTag, { type: ProductType; tone: string }> = {
   grunge: { type: "shirt", tone: "#3B3B3B" },
 };
 
-function SectionHeader({ title, href, linkLabel }: { title: string; href: string; linkLabel: string }) {
+const TRUST: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: ShieldCheck, title: "100% authentic", text: "Direct from brands" },
+  { icon: Truck, title: "Nationwide delivery", text: "Brands ship across Nigeria" },
+  { icon: Lock, title: "Secure payments", text: "Pay safely with Paystack" },
+  { icon: RotateCcw, title: "Clear refunds", text: "Returns policy in our terms" },
+];
+
+const VALUES: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Globe2, title: "Built for the culture", text: "Nigerian brands. Nigerian stories." },
+  { icon: Crown, title: "Support local brands", text: "Your purchase goes to the brand." },
+  { icon: Zap, title: "Fresh drops", text: "New pieces as brands release them." },
+  { icon: Heart, title: "Join the movement", text: "Like, save and repost what you love." },
+];
+
+/** Each brand name gets its own type treatment, like a strip of wordmarks. */
+const WORDMARK = [
+  "font-heading text-2xl uppercase tracking-wide",
+  "font-logo text-2xl italic font-black",
+  "text-2xl font-light uppercase tracking-[0.18em]",
+  "font-heading text-3xl uppercase italic",
+  "text-xl font-semibold uppercase tracking-[0.4em]",
+  "font-logo text-2xl font-extrabold uppercase",
+  "font-serif text-2xl italic",
+  "text-2xl font-bold tracking-tight",
+];
+
+function SectionHeader({
+  title,
+  href,
+  linkLabel,
+  dark = false,
+}: {
+  title: string;
+  href: string;
+  linkLabel: string;
+  dark?: boolean;
+}) {
   return (
-    <div className="mb-8 flex items-baseline justify-between gap-4">
-      <h2 className="font-heading text-3xl uppercase leading-none">{title}</h2>
-      <Link href={href} className="flex shrink-0 items-center gap-1.5 text-sm font-medium hover:underline">
+    <div className="mb-6 flex items-center justify-between gap-4">
+      <h2 className="font-heading text-3xl uppercase leading-none sm:text-4xl">{title}</h2>
+      <Link
+        href={href}
+        className={cn(
+          "flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider hover:underline",
+          dark && "text-ink-foreground",
+        )}
+      >
         {linkLabel} <ArrowRight className="size-4" aria-hidden />
       </Link>
     </div>
@@ -36,77 +93,116 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href: string
 }
 
 export default async function HomePage() {
-  const [drops, brands, facets] = await Promise.all([listNewDrops(8), listBrands(), getFacets()]);
+  const [drops, brands, facets] = await Promise.all([listNewDrops(10), listBrands(), getFacets()]);
   const styleCount = new Map(facets.styles.map((s) => [s.value, s.count]));
   const heroPieces = drops.filter((p, i) => drops.findIndex((q) => q.type === p.type) === i).slice(0, 2);
+  const trending = drops.slice(0, 5);
 
   return (
     <>
       {/* Hero */}
-      <section className="bg-ink text-ink-foreground">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:gap-14 sm:px-6 md:py-28 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-          <div className="flex flex-col gap-7">
-            <h1 className="font-heading text-5xl uppercase leading-[0.9] sm:text-7xl">
+      <section className="relative overflow-hidden bg-ink text-ink-foreground">
+        {/* Graffiti-style crown, echoing the inspo's spray-painted mark. */}
+        <Crown
+          aria-hidden
+          strokeWidth={1}
+          className="pointer-events-none absolute -right-10 top-6 hidden size-[26rem] sm:block -rotate-12 text-brand/15"
+        />
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:pb-12">
+          <div className="flex flex-col gap-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand sm:text-sm">
+              Nigerian streetwear marketplace
+            </p>
+            <h1 className="font-heading text-6xl uppercase leading-[0.88] sm:text-8xl">
               Discover Nigerian
               <br />
-              streetwear
+              <span className="text-brand">Streetwear</span>
             </h1>
-            <p className="max-w-md text-lg text-ink-foreground/75">
-              Independent Nigerian brands, in one place.
+            <p className="max-w-md text-base text-ink-foreground/85 sm:text-lg">
+              Shop the hottest pieces from the best Nigerian brands. Real style. Real culture. Right here.
             </p>
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="flex flex-wrap gap-3 sm:gap-4">
               <Button asChild variant="brand" className="h-12 px-7 text-sm">
-                <Link href="/shop">Shop now</Link>
+                <Link href="/shop">
+                  Shop now <ArrowRight data-icon="inline-end" />
+                </Link>
               </Button>
-              <Link href="/brands" className="flex items-center gap-1.5 text-sm font-medium hover:underline">
-                Explore brands <ArrowRight className="size-4" aria-hidden />
+              <Link
+                href="/brands"
+                className="inline-flex h-12 items-center rounded-sm border border-ink-foreground/70 px-7 text-sm font-bold uppercase tracking-wide transition-colors hover:bg-ink-foreground hover:text-ink"
+              >
+                Explore brands
               </Link>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4" aria-hidden>
+
+          <div className="relative mx-auto grid w-full max-w-lg grid-cols-2 items-end gap-4 lg:max-w-xl" aria-hidden>
             {heroPieces.map((p, i) => (
-              <ProductArt key={p.id} type={p.type} tone={p.tone} variant={i} className="aspect-square rounded-sm sm:aspect-[3/4]" />
+              <ProductArt
+                key={p.id}
+                type={p.type}
+                tone={p.tone}
+                variant={i}
+                className={cn("aspect-[4/5] rounded-sm shadow-2xl", i === 1 && "-mb-6 lg:-mb-10")}
+              />
             ))}
           </div>
         </div>
+
+        <ul className="relative mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-6 px-4 pb-12 pt-6 sm:px-6 lg:grid-cols-4">
+          {TRUST.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex items-center gap-3">
+              <Icon className="size-8 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
+              <div className="leading-tight">
+                <p className="text-sm font-semibold">{title}</p>
+                <p className="text-xs text-ink-muted">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Shop by style */}
-      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
         <SectionHeader title="Shop by style" href="/shop" linkLabel="View all" />
-        <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
-          {STYLE_TAGS.map((s) => (
-            <li key={s} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[calc((100%-64px)/5)]">
-              <Link href={`/shop?style=${s}`} className="group block">
-                <div className="overflow-hidden rounded-sm">
-                  <ProductArt
-                    type={STYLE_ART[s].type}
-                    tone={STYLE_ART[s].tone}
-                    className="aspect-[4/5] transition-transform duration-500 group-hover:scale-105"
-                  />
+        <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible sm:px-0 lg:gap-4">
+          {HOME_STYLES.map((s) => (
+            <li key={s} className="w-[42%] shrink-0 snap-start sm:w-auto">
+              <Link
+                href={`/shop?style=${s}`}
+                className="group relative block overflow-hidden rounded-sm shadow-sm"
+              >
+                <ProductArt
+                  type={STYLE_ART[s].type}
+                  tone={STYLE_ART[s].tone}
+                  className="aspect-[7/8] transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-12 text-white sm:p-4 sm:pt-16">
+                  <p className="font-heading text-2xl uppercase leading-none sm:text-3xl">{STYLE_LABELS[s]}</p>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider">
+                    {styleCount.get(s) ?? 0} items
+                  </p>
                 </div>
-                <p className="mt-3 font-medium">{STYLE_LABELS[s]}</p>
-                <p className="text-sm text-muted-foreground">{styleCount.get(s) ?? 0} items</p>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      {/* New drops — the one product grid on the page */}
-      <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-        <SectionHeader title="New drops" href="/shop?sort=newest" linkLabel="View all" />
-        <ProductGrid products={drops} />
-      </section>
-
-      {/* Brands — one plain row */}
-      <section className="border-y">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <SectionHeader title="Brands" href="/brands" linkLabel="All brands" />
-          <ul className="flex flex-wrap gap-x-10 gap-y-4 text-lg font-medium">
-            {brands.map((b) => (
-              <li key={b.id}>
-                <Link href={`/brands/${b.slug}`} className="text-muted-foreground transition-colors hover:text-foreground">
+      {/* Trending brands */}
+      <section className="bg-ink text-ink-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <SectionHeader title="Trending brands" href="/brands" linkLabel="View all brands" dark />
+          <ul className="no-scrollbar -mx-4 flex items-center gap-10 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:justify-between sm:gap-x-12 sm:gap-y-6 sm:overflow-visible sm:px-0">
+            {brands.map((b, i) => (
+              <li key={b.id} className="shrink-0">
+                <Link
+                  href={`/brands/${b.slug}`}
+                  className={cn(
+                    "block whitespace-nowrap text-ink-foreground/90 transition-colors hover:text-brand",
+                    WORDMARK[i % WORDMARK.length],
+                  )}
+                >
                   {b.name}
                 </Link>
               </li>
@@ -115,15 +211,42 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Waitlist — the single secondary call to action */}
-      <section className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:items-center">
-        <div>
-          <h2 className="font-heading text-5xl uppercase leading-[0.95]">Be first through the door</h2>
-          <p className="mt-4 max-w-md text-muted-foreground">
-            Part One opens in Lagos soon. Join the waitlist for early access to the first drops.
-          </p>
+      {/* Trending pieces */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
+        <SectionHeader title="Trending pieces" href="/shop?sort=newest" linkLabel="View all" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+          {trending.map((p, i) => (
+            <div key={p.id} className={cn(i === 4 && "hidden lg:block", i === 3 && "sm:hidden lg:block")}>
+              <ProductCard product={p} boxed />
+            </div>
+          ))}
         </div>
-        <WaitlistForm />
+      </section>
+
+      {/* Values + stay in the loop */}
+      <section className="bg-ink text-ink-foreground">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.7fr_1fr] lg:gap-0">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:pr-10">
+            {VALUES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex flex-col gap-3">
+                <Icon className="size-7 text-brand" strokeWidth={1.5} aria-hidden />
+                <p className="text-sm font-semibold uppercase leading-snug tracking-wide">{title}</p>
+                <p className="text-xs text-ink-muted">{text}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-4 border-ink-border lg:border-l lg:pl-10">
+            <h2 className="text-lg font-bold uppercase tracking-wide">Stay in the loop</h2>
+            <p className="text-sm text-ink-muted">
+              Part One opens in Lagos soon. Join the waitlist for early access to the first drops.
+            </p>
+            <Button asChild variant="brand" className="h-11 w-full text-sm sm:w-fit sm:px-8">
+              <Link href="/waitlist">
+                <BadgeCheck data-icon="inline-start" /> Join the waitlist
+              </Link>
+            </Button>
+          </div>
+        </div>
       </section>
     </>
   );
