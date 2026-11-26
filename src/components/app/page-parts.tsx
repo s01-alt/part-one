@@ -13,7 +13,7 @@ export function PageHeader({
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-heading text-3xl uppercase leading-none sm:text-4xl">{title}</h1>
+        <h1 className="font-heading text-4xl uppercase leading-none sm:text-5xl">{title}</h1>
         {description && <p className="mt-2 text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -33,9 +33,9 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1 rounded-lg border bg-card p-4 sm:p-5", className)}>
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
-      <span className="text-xl font-semibold sm:text-2xl">{value}</span>
+    <div className={cn("flex min-w-0 flex-col gap-1 rounded-sm bg-card p-4 shadow-sm ring-1 ring-black/5 sm:p-5", className)}>
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-xl font-bold sm:text-2xl">{value}</span>
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
   );
@@ -53,10 +53,10 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-lg border bg-card", className)}>
+    <section className={cn("rounded-sm bg-card shadow-sm ring-1 ring-black/5", className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b px-5 py-3">
-          {title && <h2 className="font-semibold">{title}</h2>}
+          {title && <h2 className="font-heading text-xl uppercase leading-none">{title}</h2>}
           {actions}
         </header>
       )}
@@ -67,7 +67,7 @@ export function Panel({
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-14 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed px-4 py-14 text-center">
       <p className="font-semibold">{title}</p>
       {children && <div className="text-sm text-muted-foreground">{children}</div>}
     </div>
@@ -77,7 +77,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 /** Marks controls that do not persist yet because the backend does not exist. */
 export function MockNotice({ children }: { children?: React.ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-md border border-dashed bg-muted p-3 text-xs text-muted-foreground">
+    <p className="flex items-start gap-2 rounded-sm border border-dashed bg-muted p-3 text-xs text-muted-foreground">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-foreground" aria-hidden />
       <span>{children ?? "Preview only — changes here are not saved until the backend is connected."}</span>
     </p>

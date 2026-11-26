@@ -46,7 +46,7 @@ export function ReviewCard({
   };
 
   return (
-    <article className="flex flex-col gap-3 rounded-lg border bg-card p-5">
+    <article className="flex flex-col gap-3 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">{title}</div>
         <StatusBadge status={status} />

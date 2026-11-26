@@ -15,13 +15,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { ProductArt } from "@/components/product/product-art";
 import { ProductCard } from "@/components/product/product-card";
+import { SectionHeader } from "@/components/site/page-hero";
 import { getFacets, listBrands, listNewDrops } from "@/lib/data/catalog";
 import { STYLE_LABELS } from "@/lib/format";
 import type { ProductType, StyleTag } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /* Layout follows docs/design/homepage-inspo.png section for section (D-049):
-   dark hero with trust row → shop by style → dark brand band → trending pieces
+   dark hero (no label above the title) with trust row → shop by style → dark brand band → trending pieces
    → values + stay-in-the-loop. Photography is placeholder art until real
    campaign images are supplied. Claims are kept to what v1 actually does. */
 
@@ -65,33 +66,6 @@ const WORDMARK = [
   "text-2xl font-bold tracking-tight",
 ];
 
-function SectionHeader({
-  title,
-  href,
-  linkLabel,
-  dark = false,
-}: {
-  title: string;
-  href: string;
-  linkLabel: string;
-  dark?: boolean;
-}) {
-  return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <h2 className="font-heading text-3xl uppercase leading-none sm:text-4xl">{title}</h2>
-      <Link
-        href={href}
-        className={cn(
-          "flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider hover:underline",
-          dark && "text-ink-foreground",
-        )}
-      >
-        {linkLabel} <ArrowRight className="size-4" aria-hidden />
-      </Link>
-    </div>
-  );
-}
-
 export default async function HomePage() {
   const [drops, brands, facets] = await Promise.all([listNewDrops(10), listBrands(), getFacets()]);
   const styleCount = new Map(facets.styles.map((s) => [s.value, s.count]));
@@ -110,9 +84,6 @@ export default async function HomePage() {
         />
         <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:pb-12">
           <div className="flex flex-col gap-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand sm:text-sm">
-              Nigerian streetwear marketplace
-            </p>
             <h1 className="font-heading text-6xl uppercase leading-[0.88] sm:text-8xl">
               Discover Nigerian
               <br />
@@ -122,17 +93,14 @@ export default async function HomePage() {
               Shop the hottest pieces from the best Nigerian brands. Real style. Real culture. Right here.
             </p>
             <div className="flex flex-wrap gap-3 sm:gap-4">
-              <Button asChild variant="brand" className="h-12 px-7 text-sm">
+              <Button asChild variant="brand" className="h-12 px-7">
                 <Link href="/shop">
                   Shop now <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
-              <Link
-                href="/brands"
-                className="inline-flex h-12 items-center rounded-sm border border-ink-foreground/70 px-7 text-sm font-bold uppercase tracking-wide transition-colors hover:bg-ink-foreground hover:text-ink"
-              >
-                Explore brands
-              </Link>
+              <Button asChild variant="inverse" className="h-12 px-7">
+                <Link href="/brands">Explore brands</Link>
+              </Button>
             </div>
           </div>
 
@@ -192,7 +160,7 @@ export default async function HomePage() {
       {/* Trending brands */}
       <section className="bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-          <SectionHeader title="Trending brands" href="/brands" linkLabel="View all brands" dark />
+          <SectionHeader title="Trending brands" href="/brands" linkLabel="View all brands" />
           <ul className="no-scrollbar -mx-4 flex items-center gap-10 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:justify-between sm:gap-x-12 sm:gap-y-6 sm:overflow-visible sm:px-0">
             {brands.map((b, i) => (
               <li key={b.id} className="shrink-0">
@@ -217,7 +185,7 @@ export default async function HomePage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {trending.map((p, i) => (
             <div key={p.id} className={cn(i === 4 && "hidden lg:block", i === 3 && "sm:hidden lg:block")}>
-              <ProductCard product={p} boxed />
+              <ProductCard product={p} />
             </div>
           ))}
         </div>
@@ -236,7 +204,7 @@ export default async function HomePage() {
             ))}
           </ul>
           <div className="flex flex-col gap-4 border-ink-border lg:border-l lg:pl-10">
-            <h2 className="text-lg font-bold uppercase tracking-wide">Stay in the loop</h2>
+            <h2 className="font-heading text-3xl uppercase leading-none">Stay in the loop</h2>
             <p className="text-sm text-ink-muted">
               Part One opens in Lagos soon. Join the waitlist for early access to the first drops.
             </p>

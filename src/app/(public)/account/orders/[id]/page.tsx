@@ -36,7 +36,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-6">
           {order.sellerOrders.map((so) => (
-            <section key={so.id} className="rounded-lg border bg-card" aria-labelledby={`so-${so.id}`}>
+            <section key={so.id} className="rounded-sm bg-card shadow-sm ring-1 ring-black/5" aria-labelledby={`so-${so.id}`}>
               <header className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
                 <h2 id={`so-${so.id}`} className="font-semibold">
                   {so.number} ·{" "}
@@ -85,7 +85,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
         </div>
 
         <aside className="flex h-fit flex-col gap-4">
-          <div className="rounded-lg border bg-card p-5 text-sm">
+          <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 text-sm">
             <h2 className="mb-2 font-semibold">Delivery address</h2>
             <p>
               {a.fullName}
@@ -103,7 +103,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
               {a.phone}
             </p>
           </div>
-          <div className="rounded-lg border bg-card p-5 text-sm">
+          <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 text-sm">
             <h2 className="mb-2 font-semibold">Payment</h2>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1">
               <dt className="text-muted-foreground">Total paid</dt>

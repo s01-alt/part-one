@@ -15,7 +15,7 @@ export default async function FollowingPage() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {brands.map((b) => (
             <li key={b.id}>
-              <Link href={`/brands/${b.slug}`} className="flex items-center gap-4 rounded-lg border bg-card p-4 hover:border-foreground">
+              <Link href={`/brands/${b.slug}`} className="flex items-center gap-4 rounded-sm bg-card p-4 shadow-sm ring-1 ring-black/5 hover:ring-foreground/40">
                 <span
                   className="flex size-12 items-center justify-center rounded-full font-heading text-lg uppercase"
                   style={{ backgroundColor: b.tone }}

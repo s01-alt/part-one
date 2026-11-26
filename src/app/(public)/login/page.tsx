@@ -55,13 +55,13 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
         <input type="hidden" name="next" value={next} />
         <button
           type="submit"
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-md border bg-card font-medium hover:border-foreground"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-sm bg-card font-semibold shadow-sm ring-1 ring-black/5 hover:ring-foreground/40"
         >
           <GoogleIcon /> Continue with Google
         </button>
       </form>
 
-      <section className="rounded-lg border border-dashed bg-muted p-4" aria-labelledby="demo-heading">
+      <section className="rounded-sm border border-dashed bg-muted p-4" aria-labelledby="demo-heading">
         <h2 id="demo-heading" className="text-sm font-semibold">
           Demo mode
         </h2>
@@ -78,7 +78,7 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
                   <input type="hidden" name="next" value={next} />
                   <button
                     type="submit"
-                    className="flex w-full items-center justify-between rounded-md border bg-card px-3 py-2 text-left text-sm hover:border-foreground"
+                    className="flex w-full items-center justify-between rounded-sm bg-card px-3 py-2 text-left text-sm ring-1 ring-black/5 hover:ring-foreground/40"
                   >
                     <span className="font-medium">{u.name}</span>
                     <span className="text-xs text-muted-foreground">
