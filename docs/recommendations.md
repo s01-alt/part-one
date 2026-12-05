@@ -11,7 +11,7 @@
 | "You might also like" on product pages | same brand / shared style / same type score | `catalog.listRelatedProducts` |
 | New drops (home, shop default sort) | newest first | `catalog.listNewDrops` |
 | Shop sort "Relevance" | keyword weight | `catalog.listProducts` (`sort=relevance`) |
-| Community feed | newest reposts | `account.listRepostFeed` |
+| Community feed | product popularity score (D-051) | `account.listRepostFeed` |
 | Home "Shop by style" / brand rails | static | add `GET /v1/home` later |
 
 Each surface calls one data function. A recommendation service only needs to
@@ -43,7 +43,7 @@ Keep raw events at least 12 months (mention in privacy policy retention).
 
 | Phase | When | Method | Infra |
 |---|---|---|---|
-| 0 (now) | v1 | Rules: same brand/style/type, newest, follows first | Postgres queries |
+| 0 (now) | v1 | Rules: same brand/style/type, newest, follows first; community feed by popularity score (D-051) | Postgres queries |
 | 1 | ~1–2k orders | **Popularity + co-occurrence**: "bought/saved together" from events; trending = time-decayed engagement score per product, recomputed hourly | Postgres materialized views + job |
 | 2 | enough users | **Personalised**: user × style/brand affinity from weighted events; blend with trending | job writes `user_affinities`, `product_scores` tables |
 | 3 | v2 content | Embeddings (product text + images) in `pgvector`; candidate generation → ranking model; feed ranking for videos | pgvector, separate worker; still no separate service until load requires it |

@@ -8,15 +8,15 @@ import { formatDate, formatNaira } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Community",
-  description: "Products the Part One community is reposting right now.",
+  description: "Reposts of the most popular products on Part One.",
 };
 
-/** Global repost feed (PRD §8). Ordered newest first; ranking can come from the recommendation engine later. */
+/** Global repost feed (PRD §8), ranked by product popularity (D-051). */
 export default async function FeedPage() {
   const feed = await listRepostFeed();
   return (
     <>
-      <PageHero title="Community" description="What people are reposting across Part One." />
+      <PageHero title="Community" description="Reposts of the most popular products on Part One." />
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
         <ol className="flex flex-col gap-6">
           {feed.map((r) => (

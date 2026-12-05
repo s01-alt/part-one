@@ -82,7 +82,7 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
                   >
                     <span className="font-medium">{u.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole]}` : u.sellerBrandId ? "Seller · Danfo Works" : "Customer"}
+                      {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole]}` : u.sellerBrandId ? "Seller · Severe Nature" : "Customer"}
                     </span>
                   </button>
                 </form>

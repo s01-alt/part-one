@@ -15,7 +15,7 @@ const JOBS = [
   { name: "reconcile.paystack", schedule: "Daily 02:00", last: "2026-11-25 02:00", status: "success" as const },
 ];
 const AUDIT = [
-  { at: "2026-11-24 10:15", actor: "Founder (demo)", action: "seller_application.approve", target: "app_0 Danfo Works" },
+  { at: "2026-11-24 10:15", actor: "Founder (demo)", action: "seller_application.approve", target: "app_0 Severe Nature" },
   { at: "2026-11-20 09:12", actor: "Founder (demo)", action: "refund.create", target: "1005-A ₦17,738" },
   { at: "2026-11-18 10:05", actor: "Report Manager (demo)", action: "comment.remove", target: "com_prd_12_0" },
 ];
