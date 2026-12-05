@@ -1,0 +1,58 @@
+// Auth tables from docs/backend/database.md (users, oauth_accounts, sessions).
+// Plain Postgres — no provider-specific features (D-001).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String         @id
+  /// Stored lower-cased; unique.
+  email         String         @unique
+  name          String
+  avatarUrl     String?        @map("avatar_url")
+  /// One login per brand (D-030). FK to brands is added when brands move to the database.
+  sellerBrandId String?        @unique @map("seller_brand_id")
+  /// founder | report_manager | developer (checked in SQL)
+  adminRole     String?        @map("admin_role")
+  /// active | suspended (checked in SQL)
+  status        String         @default("active")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  oauthAccounts OAuthAccount[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  provider       String
+  providerUserId String @map("provider_user_id")
+  userId         String @map("user_id")
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerUserId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model Session {
+  id         String    @id
+  /// SHA-256 of the cookie token; the raw token is never stored.
+  tokenHash  Bytes     @unique @map("token_hash")
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  userAgent  String?   @map("user_agent")
+  ip         String?   @db.Inet
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("sessions")
+}

@@ -1,29 +1,41 @@
 /**
- * MOCK SESSION — for building the signed-in UI before the backend exists.
+ * Current-user lookup for server components, actions and route handlers.
  *
- * Stores a demo user id in a plain cookie. This is NOT secure and must be
- * replaced before launch: the backend will issue the session after Google
- * sign-in (see docs/backend/auth-and-rbac.md), and this module will instead
- * call GET /v1/me with the session cookie.
+ * Real sign-in: the `p1_session` cookie set after Google sign-in, checked
+ * against the `sessions` table (lib/auth/store.ts). Demo sign-in: the old
+ * mock cookie, honoured only when ALLOW_DEMO_LOGIN=1 (D-043).
  *
  * Server-only: reads cookies(). With Cache Components, call it inside a
  * <Suspense> boundary, never at the top level of a layout.
  */
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { users } from "@/lib/mock/accounts";
 import { can, type Permission } from "@/lib/auth/permissions";
+import { MOCK_SESSION_COOKIE, SESSION_COOKIE, demoLoginEnabled } from "@/lib/auth/config";
+import { userForSessionToken } from "@/lib/auth/store";
 import type { User } from "@/lib/types";
 
-export const SESSION_COOKIE = "p1_mock_session";
+export { SESSION_COOKIE, MOCK_SESSION_COOKIE };
 
-/** GET /v1/me */
-export async function getCurrentUser(): Promise<User | null> {
-  const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!id) return null;
-  const user = users.find((u) => u.id === id);
+/** GET /v1/me — memoised per request. */
+export const getCurrentUser = cache(async (): Promise<User | null> => {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (token) {
+    try {
+      return await userForSessionToken(token);
+    } catch (err) {
+      console.error("[auth] session lookup failed:", err);
+      return null;
+    }
+  }
+  if (!demoLoginEnabled()) return null;
+  const id = jar.get(MOCK_SESSION_COOKIE)?.value;
+  const user = id ? users.find((u) => u.id === id) : undefined;
   return user && user.status === "active" ? user : null;
-}
+});
 
 export async function requireUser(next = "/account"): Promise<User> {
   const user = await getCurrentUser();
