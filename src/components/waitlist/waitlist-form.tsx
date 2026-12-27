@@ -69,7 +69,7 @@ export function WaitlistForm({ tone = "light" }: { tone?: "light" | "dark" }) {
         <Input id="waitlist-email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@email.com" className="h-11" />
       </div>
       <fieldset>
-        <legend className="mb-2 text-xs font-bold uppercase tracking-widest">I&apos;m here as a</legend>
+        <legend className="mb-2 text-sm font-medium">I&apos;m here as a</legend>
         <div className="grid grid-cols-2 gap-2">
           {ROLES.map((r) => {
             const on = role === r.value;
@@ -85,7 +85,7 @@ export function WaitlistForm({ tone = "light" }: { tone?: "light" | "dark" }) {
                 )}
               >
                 <span className="block text-sm font-bold">{r.label}</span>
-                <span className="mt-0.5 block text-[10px] uppercase tracking-widest opacity-70">{r.hint}</span>
+                <span className="mt-0.5 block text-xs opacity-70">{r.hint}</span>
               </button>
             );
           })}

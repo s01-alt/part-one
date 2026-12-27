@@ -16,7 +16,7 @@ export default async function AdminProductsPage() {
   return (
     <>
       <PageHeader title="Products" description="Remove products that break the rules. Removal hides the product and notifies the seller." />
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
         <Table>
           <TableHeader>
             <TableRow>

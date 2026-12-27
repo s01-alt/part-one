@@ -46,7 +46,7 @@ export function SellerApplicationForm({ contactName, email }: { contactName: str
 
   if (application) {
     return (
-      <div className="mt-10 flex flex-col gap-4 rounded-lg border bg-card p-8">
+      <div className="mt-10 flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-8">
         <h2 className="text-xl font-semibold">Application received</h2>
         <p className="text-muted-foreground">
           <strong className="text-foreground">{application.brandName}</strong> · submitted{" "}

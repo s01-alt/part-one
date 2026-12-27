@@ -3,24 +3,17 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { users } from "@/lib/mock/accounts";
-import { SESSION_COOKIE } from "@/lib/auth/session";
+import { MOCK_SESSION_COOKIE, SESSION_COOKIE, demoLoginEnabled, safeNext } from "@/lib/auth/config";
+import { revokeSessionToken } from "@/lib/auth/store";
 
-/** Only allow same-site relative redirects (prevents open redirects). */
-function safeNext(next: FormDataEntryValue | null, fallback: string): string {
-  const s = typeof next === "string" ? next : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : fallback;
-}
-
-/**
- * MOCK sign-in. Real flow: the "Continue with Google" button links to
- * GET {API}/v1/auth/google/start?next=… and the backend sets the session cookie.
- */
+/** Demo sign-in with a mock account. Refused unless ALLOW_DEMO_LOGIN=1 (D-043). */
 export async function mockSignIn(formData: FormData) {
+  if (!demoLoginEnabled()) throw new Error("Demo sign-in is disabled");
   const userId = String(formData.get("userId") ?? "");
   const user = users.find((u) => u.id === userId);
   if (!user) throw new Error("Unknown demo user");
 
-  (await cookies()).set(SESSION_COOKIE, user.id, {
+  (await cookies()).set(MOCK_SESSION_COOKIE, user.id, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -32,7 +25,18 @@ export async function mockSignIn(formData: FormData) {
   redirect(safeNext(formData.get("next"), fallback));
 }
 
+/** Revokes the database session (if any) and clears both cookies. */
 export async function signOut() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (token) {
+    try {
+      await revokeSessionToken(token);
+    } catch (err) {
+      console.error("[auth] could not revoke session:", err);
+    }
+  }
+  jar.delete(SESSION_COOKIE);
+  jar.delete(MOCK_SESSION_COOKIE);
   redirect("/");
 }

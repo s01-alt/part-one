@@ -4,10 +4,11 @@ This folder is the build guide for Part One. It grows with the frontend: every
 screen built against mock data records here what the backend and database must
 provide to make it real.
 
-> **Status (2026-11-25):** Frontend built with mock data. **No backend exists yet.**
-> The backend stack is a *proposal awaiting owner approval* — nothing in
-> `docs/backend/` is a final decision until it is marked approved in
-> [`decisions.md`](decisions.md).
+> **Status (2026-12-26):** Frontend on mock data, merged to `main`. Google sign-in with
+> Postgres sessions is built (D-053) and waits for a database and Google OAuth client.
+> Community feed ranked by popularity (D-051); trending and recommendations are planned
+> in [`recommendations.md`](recommendations.md). The rest of the backend stack (D-040) is
+> still a *proposal awaiting owner approval*.
 
 ## Read in this order
 

@@ -9,7 +9,7 @@ export function OrderSummaryRow({ order }: { order: MarketplaceOrder }) {
   return (
     <Link
       href={`/account/orders/${order.id}`}
-      className="flex items-center gap-4 rounded-lg border bg-card p-4 hover:border-foreground"
+      className="flex items-center gap-4 rounded-sm bg-card p-4 shadow-sm ring-1 ring-black/5 hover:ring-foreground/40"
     >
       <div className="flex flex-1 flex-col gap-1">
         <span className="font-semibold">Order #{order.number}</span>

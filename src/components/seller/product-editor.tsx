@@ -52,7 +52,7 @@ export function ProductEditor({ product }: { product?: Product }) {
         setSaved(true);
       }}
     >
-      <section className="grid gap-6 rounded-lg border bg-card p-5 lg:grid-cols-2">
+      <section className="grid gap-6 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h2 className="font-semibold">Details</h2>
           <Row id="name" label="Product name">
@@ -142,7 +142,7 @@ export function ProductEditor({ product }: { product?: Product }) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+      <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Variants & stock</h2>
           <span className="text-sm text-muted-foreground">

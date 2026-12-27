@@ -99,7 +99,7 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
         </p>
       </fieldset>
 
-      <aside className="h-fit rounded-lg border bg-card p-5 lg:sticky lg:top-24">
+      <aside className="h-fit rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 lg:sticky lg:top-24">
         <h2 className="mb-4 text-lg font-semibold">Your order</h2>
         <ul className="flex flex-col gap-4 text-sm">
           {totals.groups.map((g) => (

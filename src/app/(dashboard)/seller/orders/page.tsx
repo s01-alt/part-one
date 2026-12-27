@@ -15,7 +15,7 @@ export default async function SellerOrdersPage() {
     <>
       <PageHeader title="Orders" description="Only your part of each customer order is shown here." />
       {orders.length ? (
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
           <Table>
             <TableHeader>
               <TableRow>

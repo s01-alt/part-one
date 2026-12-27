@@ -18,7 +18,7 @@ export default async function AdminUsersPage() {
         title="Users"
         description="Everyone signs in with Google as a customer. Brands get seller access when their application is approved; admin access is granted here."
       />
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
         <Table>
           <TableHeader>
             <TableRow>

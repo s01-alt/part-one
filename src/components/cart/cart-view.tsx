@@ -19,7 +19,7 @@ export function CartView() {
 
   if (!lines.length) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed py-20 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-sm border border-dashed py-20 text-center">
         <p className="text-lg font-semibold">Your cart is empty.</p>
         <Button asChild className="h-11 px-5">
           <Link href="/shop">Start shopping</Link>
@@ -40,7 +40,7 @@ export function CartView() {
           </p>
         )}
         {totals.groups.map((g) => (
-          <section key={g.brandId} className="rounded-lg border bg-card" aria-labelledby={`seller-${g.brandId}`}>
+          <section key={g.brandId} className="rounded-sm bg-card shadow-sm ring-1 ring-black/5" aria-labelledby={`seller-${g.brandId}`}>
             <header className="flex items-center justify-between border-b px-4 py-3">
               <h2 id={`seller-${g.brandId}`} className="font-semibold">
                 <Link href={`/brands/${g.brandSlug}`} className="hover:underline">
@@ -107,7 +107,7 @@ export function CartView() {
         ))}
       </div>
 
-      <aside className="h-fit rounded-lg border bg-card p-5 lg:sticky lg:top-24" aria-label="Order summary">
+      <aside className="h-fit rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 lg:sticky lg:top-24" aria-label="Order summary">
         <h2 className="mb-4 text-lg font-semibold">Summary</h2>
         <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
           <dt className="text-muted-foreground">Items</dt>
