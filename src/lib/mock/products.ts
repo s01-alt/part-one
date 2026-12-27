@@ -99,6 +99,10 @@ function hash(input: string): number {
   return Math.abs(h);
 }
 
+function deliveryCostFor(brandId: string): number {
+  return brands.find((b) => b.id === brandId)?.defaultDeliveryCost ?? 0;
+}
+
 function buildProduct(seed: Seed, index: number): Product {
   const h = hash(seed.slug);
   const variants = seed.colors.flatMap((color) =>
@@ -130,7 +134,10 @@ function buildProduct(seed: Seed, index: number): Product {
     styles: seed.styles,
     material: seed.material,
     careInstructions: "Cold wash inside out. Do not tumble dry. Iron on reverse.",
-    price: seed.priceNaira * 100,
+    // Listed price = clothing + delivery (D-011). Seed prices are the clothing part.
+    price: seed.priceNaira * 100 + deliveryCostFor(seed.brandId),
+    clothingPrice: seed.priceNaira * 100,
+    deliveryCost: deliveryCostFor(seed.brandId),
     images: Array.from({ length: imageCount }, (_, i) => ({
       id: `img_${seed.slug}_${i}`,
       url: null,

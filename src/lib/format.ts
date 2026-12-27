@@ -60,5 +60,11 @@ export const TYPE_LABELS: Record<ProductType, string> = {
   other: "Other",
 };
 
-/** VAT is added on top of the item price (decision 2026-11-25). */
+/**
+ * Display copies of platform settings for client components (cart preview).
+ * The server's PlatformSettings are the source of truth and are saved on each order.
+ */
+/** VAT is added on top at checkout (D-054). */
 export const VAT_RATE = 0.075;
+/** Commission on what the buyer pays — leading option, not final (D-022). */
+export const COMMISSION_RATE = 0.1;

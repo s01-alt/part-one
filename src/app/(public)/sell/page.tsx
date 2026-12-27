@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const POINTS = [
   { title: "Your storefront", body: "Logo, banner, story, links and collections on one page." },
   { title: "A simple dashboard", body: "Products, sizes, colours, stock and orders in one place." },
-  { title: "Paid on delivery", body: "Earnings are paid to your bank once your balance reaches ₦50,000." },
+  { title: "Paid after receipt", body: "Your earnings are released once the buyer confirms they received the order. Part One pays out to your bank." },
 ];
 
 export default function SellPage() {

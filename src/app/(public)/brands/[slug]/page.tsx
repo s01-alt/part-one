@@ -5,7 +5,6 @@ import { BadgeCheck, Globe, MapPin, Star } from "lucide-react";
 import { FollowButton } from "@/components/brand/follow-button";
 import { ProductGrid } from "@/components/product/product-card";
 import { getBrand, listBrandCollections, listBrandProducts, listBrands } from "@/lib/data/catalog";
-import { formatNaira } from "@/lib/format";
 
 export async function generateStaticParams() {
   return (await listBrands()).map((b) => ({ slug: b.slug }));
@@ -97,7 +96,7 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
             <div className="flex flex-col gap-2">
               <h2 className="font-heading text-xl uppercase leading-none">Delivery</h2>
               <p>
-                Ships from {brand.city}. Delivery fee {formatNaira(brand.shippingFee)} per order.
+                Delivers in Lagos to {brand.deliveryAreas.join(", ")}. Delivery is included in every price.
               </p>
             </div>
           </aside>

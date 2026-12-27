@@ -9,6 +9,8 @@ import { ProductArt } from "@/components/product/product-art";
 import { requireUser } from "@/lib/auth/session";
 import { getMyOrder } from "@/lib/data/account";
 import { formatDate, formatNaira } from "@/lib/format";
+import { confirmReceiptAction } from "@/lib/orders/actions";
+import { Button } from "@/components/ui/button";
 
 export async function generateMetadata({ params }: PageProps<"/account/orders/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -65,15 +67,34 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
                   ))}
                 </ul>
                 <dl className="grid grid-cols-[1fr_auto] gap-y-1 border-t pt-3 text-sm">
-                  <dt className="text-muted-foreground">Items</dt>
-                  <dd>{formatNaira(so.itemsSubtotal)}</dd>
-                  <dt className="text-muted-foreground">Delivery</dt>
-                  <dd>{formatNaira(so.shippingFee)}</dd>
+                  <dt className="text-muted-foreground">Items, delivery included</dt>
+                  <dd>{formatNaira(so.listedSubtotal)}</dd>
+                  {so.discount > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">Discount</dt>
+                      <dd>−{formatNaira(so.discount)}</dd>
+                    </>
+                  )}
                   <dt className="text-muted-foreground">VAT</dt>
                   <dd>{formatNaira(so.vat)}</dd>
                   <dt className="font-medium">Subtotal</dt>
                   <dd className="font-medium">{formatNaira(so.total)}</dd>
                 </dl>
+                {so.status === "delivered" &&
+                  (so.receivedAt ? (
+                    <p className="text-sm text-muted-foreground">You confirmed receipt on {formatDate(so.receivedAt)}.</p>
+                  ) : (
+                    <form action={confirmReceiptAction} className="flex flex-wrap items-center gap-3">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <input type="hidden" name="sellerOrderId" value={so.id} />
+                      <Button type="submit" variant="brand" className="h-10 px-5 text-sm">
+                        I received this order
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        {so.brandName} is paid only after you confirm.
+                      </span>
+                    </form>
+                  ))}
                 <SellerOrderActions
                   status={so.status}
                   productNames={so.lines.map((l) => l.productName)}
@@ -98,7 +119,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
                 </>
               )}
               <br />
-              {a.city}, {a.state}
+              {a.city}, {a.area}, {a.state}
               <br />
               {a.phone}
             </p>

@@ -44,18 +44,24 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
           </Panel>
           <Panel title="Money">
             <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Items</dt>
-              <dd>{formatNaira(order.itemsSubtotal)}</dd>
+              <dt className="text-muted-foreground">Buyer paid (delivery included)</dt>
+              <dd>{formatNaira(order.buyerPays)}</dd>
+              {order.discount > 0 && (
+                <>
+                  <dt className="text-muted-foreground">Referral discount</dt>
+                  <dd>−{formatNaira(order.discount)}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">Part One commission ({(order.commissionRate * 100).toFixed(0)}%)</dt>
               <dd>−{formatNaira(order.commission)}</dd>
-              <dt className="text-muted-foreground">Delivery fee</dt>
-              <dd>{formatNaira(order.shippingFee)}</dd>
-              <dt className="mt-2 border-t pt-2 font-semibold">Your earnings</dt>
-              <dd className="mt-2 border-t pt-2 font-semibold">{formatNaira(order.sellerEarnings)}</dd>
+              <dt className="mt-2 border-t pt-2 font-semibold">You get</dt>
+              <dd className="mt-2 border-t pt-2 font-semibold">{formatNaira(order.brandGets)}</dd>
+              <dt className="text-muted-foreground">Delivery cost inside that</dt>
+              <dd>{formatNaira(order.deliveryIncluded)}</dd>
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
-              VAT ({formatNaira(order.vat)}) is collected and remitted by Part One. Earnings are released when the order
-              is delivered.
+              VAT ({formatNaira(order.vat)}) is collected and remitted by Part One. Your money is released after the
+              buyer confirms receipt{order.receivedAt ? " — they confirmed." : "."}
             </p>
           </Panel>
         </div>
@@ -69,7 +75,7 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
               <br />
               {a.line1}
               <br />
-              {a.city}, {a.state}
+              {a.city}, {a.area}, {a.state}
               <br />
               {a.phone}
             </p>

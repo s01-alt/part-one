@@ -1,5 +1,7 @@
 # Decision log
 
+> **2026-12-26:** decisions changed in [`version-1-updates.md`](version-1-updates.md). Where the two disagree, that file wins.
+
 Status key: **Approved** (owner decided) · **Assumed** (frontend uses a default
 until the owner decides — easy to change) · **Open** (needs an answer before the
 backend is built) · **Proposed** (engineering proposal awaiting approval).
@@ -11,11 +13,11 @@ Sources: MVP Backend Brief, PRD v1.0, and owner answers in chat on 2026-11-25.
 | ID | Decision | Status | Notes |
 |---|---|---|---|
 | D-001 | Infrastructure must be **platform-independent** (no vendor-locked auth, storage or database). | Approved | Rules out Supabase/Firebase-style bundles. |
-| D-002 | **v1 = Shopify + Amazon** (brands, storefronts, multi-seller marketplace). **v2 = TikTok-style** promotions/content, added gradually. | Approved | |
+| D-002 | **v1 = 2015-era Instagram + Amazon, clothing only**: brand photo posts plus a multi-seller shop. Photos only; video comes later. Launch in Lagos. | Approved (2026-12-26) | Was "v2 = TikTok-style content". See version-1-updates.md. |
 | D-003 | Product **social features stay in v1**: like, save, repost (global feed), share, comment, follow brand. | Approved | No user profiles, user posts, DMs or user-following. |
-| D-004 | **No discounts or bundles** in v1. | Approved | Removes discount tables from v1 schema. |
-| D-005 | **Promotions/content** move to v2. | Approved | See recommendations.md §v2. |
-| D-006 | **In-app notifications only**. No email in v1. | Approved | Sign-in is Google, so no email verification needed. |
+| D-004 | **Brand referral links with discounts are in v1** (brand-owned link, brand sets discount ≤ 10%, eligible products and buyer limit; counts completed purchases). No bundles. | Approved (2026-12-26) | Was "no discounts". Cut first if time runs out. |
+| D-005 | **Brand photo posts are in v1**; video is later. | Approved (2026-12-26) | Was "promotions/content move to v2". |
+| D-006 | **Email only for sign-in codes** (6-digit code via Resend). All other notifications are in-app. | Approved (2026-12-26) | Was "no email in v1". |
 | D-007 | **Frontend stack** per PRD: Next.js (16), React (19), TypeScript, Tailwind (4), shadcn/ui, Zustand. TanStack Query is added when the API exists. | Approved (PRD) | |
 | D-008 | Product **availability filter**: unavailable products never appear in the marketplace (PRD §5), so "availability" is implemented as *size/colour filters only match in-stock variants*. | Assumed | Confirm or describe the intended filter. |
 
@@ -24,8 +26,8 @@ Sources: MVP Backend Brief, PRD v1.0, and owner answers in chat on 2026-11-25.
 | ID | Decision | Status | Notes |
 |---|---|---|---|
 | D-010 | **Sellers handle shipping** and update status. | Approved | |
-| D-011 | Delivery fee model: **one flat fee per seller order**, set by the seller. | Assumed | Alternative: by state/zone. |
-| D-012 | **Commission on delivery fee**: none — commission applies to item subtotal only. | Assumed | |
+| D-011 | **Delivery price is included in the listed price.** Store clothing price and delivery cost as separate fields; the shopper sees one price. | Approved (2026-12-26) | Was "flat fee per seller order". |
+| D-012 | **Commission base: 10% of what the buyer pays, delivery included.** Leading option, not final. | Leading option (2026-12-26) | Was "items only". See D-022. |
 | D-013 | **VAT is added on top** of the price at checkout. | Approved | |
 | D-014 | VAT base: **items only** (not delivery fee); collected and remitted by Part One. | Assumed | Needs an accountant's confirmation. |
 | D-015 | **Stock is not reserved** in cart/checkout. It is decremented only when payment is confirmed (webhook). | Approved | |
@@ -35,10 +37,10 @@ Sources: MVP Backend Brief, PRD v1.0, and owner answers in chat on 2026-11-25.
 | D-019 | **Refunds exclude the delivery fee**; the fee goes back to (stays with) the seller. Customer receives item price + VAT. | Approved | |
 | D-020 | On refund, Part One **reverses its commission** on the refunded items. | Assumed | Seller loses items − commission; platform loses commission; VAT returned. |
 | D-021 | **Chargebacks** are debited from the seller's balance (negative balance carried forward). | Assumed | In Terms draft. |
-| D-022 | Commission is **configurable**, stored per order at the time of sale. Default rate **TBD** (placeholder 10% in mock). | Approved / Open (rate) | |
-| D-023 | Seller earnings become payable **after the seller order is Delivered**. | Approved | |
-| D-024 | Payouts are **immediate**, with a **₦50,000 minimum** available balance. | Approved | |
-| D-025 | Payout trigger: **automatic** when available ≥ ₦50k (hourly job). | Assumed | Alternative: seller presses "Withdraw". |
+| D-022 | Commission is **configurable**, stored per order. Leading option: **10% of buyer_pays** (listed price − discount, delivery included). | Approved / Open (final rate and base) | buyer_pays = listed − discount; commission = 10% × buyer_pays; brand_gets = buyer_pays − commission. |
+| D-023 | Seller money is released **after the buyer confirms receipt**, not when the seller marks Delivered. | Approved (2026-12-26) | Open: what happens if the buyer never confirms. |
+| D-024 | **Payouts are manual at first.** No automatic payouts. | Approved (2026-12-26) | Was "immediate, ₦50k minimum". |
+| D-025 | No automatic payout job in v1; an admin pays out by hand. | Approved (2026-12-26) | Was "automatic at ₦50k". |
 | D-026 | A **return window** after delivery before earnings are released. | Open | Today earnings release on Delivered — a refund after payout creates a negative balance. Recommend a 3–7 day hold. |
 
 ## Accounts and access
@@ -54,7 +56,7 @@ Sources: MVP Backend Brief, PRD v1.0, and owner answers in chat on 2026-11-25.
 
 | ID | Decision | Status | Notes |
 |---|---|---|---|
-| D-040 | Backend stack (see backend/architecture.md). | **Proposed** | Not to be built until approved. |
+| D-040 | **Backend stays in the Next.js app.** No separate NestJS service. | Approved (2026-12-26) | backend/architecture.md is out of date on this point. |
 | D-041 | Repo layout: Next.js app at the **repo root** (matches the existing GitHub repo and its Vercel deployment), `docs/` alongside. Backend location (sub-folder vs separate repo) decided with the stack. | Approved (2026-11-25) | |
 | D-042 | Commit policy: the assistant commits on a **feature branch** (`marketplace-v1`) and **never pushes** without explicit approval. | Assumed | Owner asked for the merge with GitHub, which required commits. |
 | D-044 | GitHub repo `s01-alt/part-one` (`main`) is the source of truth; it appears to deploy `part1.africa` via Vercel (Vercel Analytics, `metadataBase`). Pushing to `main` likely redeploys production. | Observed (2026-11-25) | Confirm hosting. Frontend hosting on Vercel is the owner's existing choice; D-001 applies to backend services. |
@@ -67,4 +69,7 @@ Sources: MVP Backend Brief, PRD v1.0, and owner answers in chat on 2026-11-25.
 | D-051 | **Community feed is ranked by product popularity** (owner request 2026-12-05). Score = likes×3 + saves×4 + reposts×4 + shares×3 + comments×2 + units sold×8 (cancelled/refunded excluded). Ties go to the newer repost; the same product is never shown twice in a row. | Approved (2026-12-05) | `src/lib/data/popularity.ts`, `account.listRepostFeed`. Weights are a first guess (recommendations.md §2). |
 | D-052 | **Mock brands use real Nigerian brand names** (owner request 2026-12-05): Severe Nature, Lagos Space Programme, Motherlan, Vivendii, Wafflesncream, Kenneth Ize, Cutesaint, Orange Culture. Products, prices, ratings, reviews and follower counts are still invented; social handles are left empty. | Approved (2026-12-05) | Do not show this publicly without each brand's permission. |
 | D-053 | **Real Google sign-in, built in the Next.js app for now** (owner approval 2026-12-05). Route handlers `/api/auth/google/start` and `/callback` follow docs/backend/auth-and-rbac.md (PKCE, state, ID-token signature check with Node crypto, no auth library). Users, Google accounts and hashed sessions live in Postgres through **Prisma 7** (+ `@prisma/adapter-pg`, `pg`); the database is a **Supabase project used as plain Postgres** (no Supabase Auth or SDK, so D-001 holds). `FOUNDER_EMAILS` makes listed emails Founder admins on first sign-in. Demo accounts only work when `ALLOW_DEMO_LOGIN=1`. | Approved (2026-12-05) | Moves into the API when D-040 is built; tables and cookie stay the same. Supabase project still to be chosen/created. |
+| D-054 | **VAT (7.5%) is added at checkout** on top of the listed price (which includes delivery). Commission is not charged on VAT. | Approved (2026-12-26) | Owner answer to the VAT open question. `src/lib/money.ts`. |
+| D-055 | **Customer reposts stay** alongside brand posts, and shoppers can **invite friends** with a share link. Invites carry no personal data; tracking who invited whom needs the backend. | Approved (2026-12-26) | Owner answer to the reposts open question. `components/feed/invite-button.tsx`. |
+| D-056 | Home "Trending pieces" uses the popularity score (D-051) until the time-decayed trending score exists. | Approved (2026-12-26) | `catalog.listTrendingProducts`. |
 | D-043 | Mock auth (`p1_mock_session` cookie) is for UI development only and must be removed before any deployment. | Approved (engineering safety) | Since D-053 the mock cookie is ignored unless `ALLOW_DEMO_LOGIN=1`. |

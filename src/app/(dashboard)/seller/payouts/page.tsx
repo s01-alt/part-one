@@ -15,34 +15,29 @@ export default async function SellerPayoutsPage() {
     listSellerLedger(user),
     listSellerPayouts(user),
   ]);
-  const progress = Math.min(100, Math.round((Math.max(0, balance.available) / balance.payoutThreshold) * 100));
-  const toGo = balance.payoutThreshold - balance.available;
 
   return (
     <>
       <PageHeader
         title="Payouts"
-        description="Earnings from delivered orders are paid to your bank once your available balance reaches ₦50,000."
+        description="Your money is released when the buyer confirms receipt. For now, Part One pays out to your bank by hand."
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-        <StatCard label="Pending" value={formatNaira(balance.pending)} hint="Orders not yet delivered" />
-        <StatCard label="Available" value={formatNaira(balance.available)} hint="Ready for payout" />
+        <StatCard label="Pending" value={formatNaira(balance.pending)} hint="Waiting for buyers to confirm receipt" />
+        <StatCard label="Available" value={formatNaira(balance.available)} hint="Released, waiting for Part One to pay" />
         <StatCard label="Paid out" value={formatNaira(balance.paidOut)} hint="All time" />
       </div>
 
       <Panel title="Next payout" className="mt-6">
-        <div className="flex flex-col gap-2">
-          <div className="h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to payout threshold">
-            <div className="h-full bg-foreground" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="text-sm">
-            {toGo > 0 ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>
+            {balance.available > 0 ? (
               <>
-                <strong>{formatNaira(toGo)}</strong> more in delivered orders until your next payout of at least{" "}
-                {formatNaira(balance.payoutThreshold)}.
+                <strong>{formatNaira(balance.available)}</strong> is released and will be in Part One&apos;s next manual
+                payout.
               </>
             ) : (
-              <>Your balance has reached the threshold. A payout is sent automatically. [Pending decision D-009]</>
+              <>Nothing is released yet. Money is released as buyers confirm they received their orders.</>
             )}
           </p>
           <p className="text-xs text-muted-foreground">Paid to: GTBank ••••4321 (change in Store settings)</p>

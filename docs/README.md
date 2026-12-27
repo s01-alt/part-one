@@ -14,6 +14,7 @@ provide to make it real.
 
 | Doc | What it covers |
 |---|---|
+| [version-1-updates.md](version-1-updates.md) | Decisions and build order agreed 2026-12-26. **Wins over decisions.md where they differ.** |
 | [decisions.md](decisions.md) | Every product/technical decision: approved, assumed, or open. **Start here.** |
 | [frontend/structure.md](frontend/structure.md) | How the frontend is organised and how mock data gets swapped for the API |
 | [backend/architecture.md](backend/architecture.md) | Proposed backend stack and module layout (pending approval) |

@@ -11,7 +11,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
   const [orders, apps, reports] = await Promise.all([adminListOrders(), adminListApplications(), adminListReports()]);
 
   const sellerOrders = orders.flatMap((o) => o.sellerOrders).filter((s) => s.status !== "cancelled" && s.status !== "refunded");
-  const gmv = sellerOrders.reduce((n, s) => n + s.itemsSubtotal, 0);
+  const gmv = sellerOrders.reduce((n, s) => n + s.buyerPays, 0);
   const commission = sellerOrders.reduce((n, s) => n + s.commission, 0);
   const openReports = reports.filter((r) => r.status === "open").length;
   const pendingApps = apps.filter((a) => a.status === "pending" || a.status === "under_review").length;
@@ -25,7 +25,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="GMV (items)" value={formatNaira(gmv)} hint={`${orders.length} marketplace orders`} />
+        <StatCard label="GMV (delivery incl.)" value={formatNaira(gmv)} hint={`${orders.length} marketplace orders`} />
         <StatCard label="Commission earned" value={formatNaira(commission)} />
         <StatCard label="Seller applications" value={pendingApps} hint="Pending or under review" />
         <StatCard label="Open reports" value={openReports} />

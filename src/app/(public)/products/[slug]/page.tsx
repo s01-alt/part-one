@@ -6,6 +6,7 @@ import { BadgeCheck, Flag } from "lucide-react";
 import { CommentComposer, ReportButton, SignInToComment } from "@/components/product/viewer-actions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { DeliveryCheck } from "@/components/product/delivery-check";
 import { AddToCart } from "@/components/product/add-to-cart";
 import { ProductGrid } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -89,7 +90,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </div>
           </div>
 
-          <AddToCart product={product} shippingFee={brand.shippingFee} />
+          <DeliveryCheck brandName={brand.name} deliveryAreas={brand.deliveryAreas} />
+
+          <AddToCart product={product} deliveryAreas={brand.deliveryAreas} />
 
           <SocialBar productId={product.id} counts={product.counts} productName={product.name} />
 
@@ -105,6 +108,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   <dd>{TYPE_LABELS[product.type]}</dd>
                   <dt className="text-muted-foreground">Ships from</dt>
                   <dd>{brand.city}</dd>
+                  <dt className="text-muted-foreground">Delivers to</dt>
+                  <dd>{brand.deliveryAreas.join(", ")}</dd>
                 </dl>
               </AccordionContent>
             </AccordionItem>
@@ -116,12 +121,13 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               <AccordionTrigger>Delivery & returns</AccordionTrigger>
               <AccordionContent className="flex flex-col gap-2 text-sm">
                 <p>
-                  {brand.name} packs and ships this item from {brand.city}. You can follow every status change in your
-                  orders.
+                  {brand.name} delivers this item itself, in Lagos only, to: {brand.deliveryAreas.join(", ")}. Delivery is
+                  included in the price. You can follow every status change in your orders, and you confirm when it
+                  arrives.
                 </p>
                 <p>
-                  Returns are handled by the brand. If a refund is approved, Part One refunds the item price and VAT to
-                  your original payment method. Delivery fees are not refundable. See our{" "}
+                  Returns are handled by the brand. If a refund is approved, Part One refunds it to your original
+                  payment method. See our{" "}
                   <Link href="/terms#refunds" className="underline">
                     Terms of Use
                   </Link>

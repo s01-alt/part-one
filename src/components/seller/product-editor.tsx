@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { MockNotice } from "@/components/app/page-parts";
 import { ProductArt } from "@/components/product/product-art";
-import { STYLE_LABELS, TYPE_LABELS } from "@/lib/format";
+import { COMMISSION_RATE, STYLE_LABELS, TYPE_LABELS, VAT_RATE, formatNaira, nairaToKobo } from "@/lib/format";
+import { priceSellerOrder } from "@/lib/money";
 import { PRODUCT_TYPES, STYLE_TAGS, type Color, type Product, type ProductType, type StyleTag } from "@/lib/types";
 
 const MAX_IMAGES = 5;
@@ -22,8 +23,15 @@ const MAX_IMAGES = 5;
  *  - PUT  /v1/seller/products/:id/variants  (full variant matrix with stock)
  *  - POST /v1/seller/uploads → presigned S3 URL for each image
  */
-export function ProductEditor({ product }: { product?: Product }) {
+export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: Product; defaultDeliveryCost?: number }) {
   const [name, setName] = useState(product?.name ?? "");
+  // Naira in the form; stored as kobo. Shoppers see clothing + delivery as one price (D-011).
+  const [clothing, setClothing] = useState(product ? product.clothingPrice / 100 : 0);
+  const [delivery, setDelivery] = useState((product?.deliveryCost ?? defaultDeliveryCost) / 100);
+  const pricing = priceSellerOrder(
+    [{ clothingPrice: nairaToKobo(clothing), deliveryCost: nairaToKobo(delivery), quantity: 1 }],
+    { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE },
+  );
   const [type, setType] = useState<ProductType>(product?.type ?? "t-shirt");
   const [styles, setStyles] = useState<StyleTag[]>(product?.styles ?? []);
   const [active, setActive] = useState(product ? product.status === "active" : true);
@@ -62,9 +70,40 @@ export function ProductEditor({ product }: { product?: Product }) {
             <Textarea id="description" required rows={4} defaultValue={product?.description} />
           </Row>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Row id="price" label="Price (₦, before VAT)">
-              <Input id="price" required type="number" min={0} step={100} defaultValue={product ? product.price / 100 : undefined} className="h-10" />
+            <Row id="clothingPrice" label="Clothing price (₦)">
+              <Input
+                id="clothingPrice"
+                required
+                type="number"
+                min={0}
+                step={100}
+                value={clothing || ""}
+                onChange={(e) => setClothing(Number(e.target.value))}
+                className="h-10"
+              />
             </Row>
+            <Row id="deliveryCost" label="Delivery cost (₦)">
+              <Input
+                id="deliveryCost"
+                required
+                type="number"
+                min={0}
+                step={100}
+                value={delivery}
+                onChange={(e) => setDelivery(Number(e.target.value))}
+                className="h-10"
+              />
+            </Row>
+            <dl className="col-span-full grid grid-cols-[1fr_auto] gap-y-1 rounded-sm bg-background p-3 text-sm ring-1 ring-black/5">
+              <dt className="text-muted-foreground">Shoppers see</dt>
+              <dd className="font-semibold">{formatNaira(pricing.listedSubtotal)}</dd>
+              <dt className="text-muted-foreground">Part One commission ({Math.round(COMMISSION_RATE * 100)}%)</dt>
+              <dd>−{formatNaira(pricing.commission)}</dd>
+              <dt className="text-muted-foreground">You get per sale</dt>
+              <dd>{formatNaira(pricing.brandGets)}</dd>
+              <dt className="text-muted-foreground">You keep after delivery</dt>
+              <dd className="font-semibold">{formatNaira(pricing.brandGets - pricing.deliveryIncluded)}</dd>
+            </dl>
             <Row id="type" label="Product type">
               <select
                 id="type"

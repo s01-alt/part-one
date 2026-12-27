@@ -35,7 +35,7 @@ export function CartView() {
       <div className="flex flex-col gap-8">
         {totals.groups.length > 1 && (
           <p className="rounded-md bg-secondary p-3 text-sm">
-            Your cart has items from <strong>{totals.groups.length} brands</strong>. You pay once, and each brand ships
+            Your cart has items from <strong>{totals.groups.length} brands</strong>. You pay once, and each brand delivers
             its own part of the order.
           </p>
         )}
@@ -47,7 +47,7 @@ export function CartView() {
                   {g.brandName}
                 </Link>
               </h2>
-              <span className="hidden text-xs text-muted-foreground sm:inline">Ships separately</span>
+              <span className="hidden text-xs text-muted-foreground sm:inline">Delivers separately</span>
             </header>
             <ul className="divide-y">
               {g.lines.map((l) => (
@@ -98,10 +98,8 @@ export function CartView() {
               ))}
             </ul>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1 border-t px-4 py-3 text-sm">
-              <dt className="text-muted-foreground">Items</dt>
-              <dd>{formatNaira(g.itemsSubtotal)}</dd>
-              <dt className="text-muted-foreground">Delivery ({g.brandName})</dt>
-              <dd>{formatNaira(g.shippingFee)}</dd>
+              <dt className="text-muted-foreground">Items, delivery included</dt>
+              <dd>{formatNaira(g.buyerPays)}</dd>
             </dl>
           </section>
         ))}
@@ -110,12 +108,8 @@ export function CartView() {
       <aside className="h-fit rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 lg:sticky lg:top-24" aria-label="Order summary">
         <h2 className="mb-4 text-lg font-semibold">Summary</h2>
         <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Items</dt>
-          <dd>{formatNaira(totals.itemsSubtotal)}</dd>
-          <dt className="text-muted-foreground">
-            Delivery ({totals.groups.length} {totals.groups.length === 1 ? "brand" : "brands"})
-          </dt>
-          <dd>{formatNaira(totals.shipping)}</dd>
+          <dt className="text-muted-foreground">Items, delivery included</dt>
+          <dd>{formatNaira(totals.buyerPays)}</dd>
           <dt className="text-muted-foreground">VAT (7.5%)</dt>
           <dd>{formatNaira(totals.vat)}</dd>
           <dt className="mt-2 border-t pt-3 text-base font-semibold">Total</dt>
@@ -125,7 +119,7 @@ export function CartView() {
           <Link href="/checkout">Check out</Link>
         </Button>
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          Secure payment with Paystack. Stock is confirmed when your payment is received.
+          Delivery in Lagos only. Stock is confirmed when your payment is received.
         </p>
       </aside>
 
@@ -133,7 +127,7 @@ export function CartView() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <span className="flex flex-col leading-tight">
-            <span className="text-xs text-muted-foreground">Total incl. VAT & delivery</span>
+            <span className="text-xs text-muted-foreground">Total incl. delivery & VAT</span>
             <span className="font-semibold">{formatNaira(totals.total)}</span>
           </span>
           <Button asChild variant="brand" className="h-11 px-6 text-sm">

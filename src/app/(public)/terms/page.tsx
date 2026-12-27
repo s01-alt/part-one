@@ -54,13 +54,13 @@ const sections: LegalSection[] = [
   },
   {
     id: "prices",
-    title: "Prices, VAT and delivery fees",
+    title: "Prices, VAT and delivery",
     body: (
       <ul className={ul}>
         <li>All prices are in Nigerian naira (NGN).</li>
-        <li>Value Added Tax (VAT) at 7.5% is added to the item price at checkout.</li>
-        <li>Each Seller sets its own delivery fee. You pay one delivery fee per Seller in your order.</li>
-        <li>You see the full total, including VAT and delivery fees, before you pay.</li>
+        <li>Listed prices include delivery within the areas each Seller covers in Lagos.</li>
+        <li>Value Added Tax (VAT) at 7.5% is added at checkout.</li>
+        <li>You see the full total, including delivery and VAT, before you pay.</li>
       </ul>
     ),
   },
@@ -85,8 +85,9 @@ const sections: LegalSection[] = [
     title: "Delivery",
     body: (
       <p>
-        Each Seller packs and ships its own items and updates the order status (Processing, Shipped, Delivered). You
-        can follow these updates in your orders. Delivery times are set by the Seller and shown where available.
+        Part One currently operates in Lagos only. Each Seller delivers its own items and updates the order status
+        (Processing, Shipped, Delivered). You can follow these updates in your orders and confirm when each part
+        arrives. Delivery times are set by the Seller and shown where available.
       </p>
     ),
   },
@@ -107,9 +108,8 @@ const sections: LegalSection[] = [
     body: (
       <ul className={ul}>
         <li>Returns are handled by the Seller. Contact the Seller through your order to start a return. [Return window: X days after delivery.]</li>
-        <li>When a return or refund is approved, Part One refunds the item price and the VAT on it to your original payment method.</li>
-        <li>Delivery fees are not refundable. The delivery fee is kept by the Seller.</li>
-        <li>Refunds can take [X] business days to appear, depending on your bank.</li>
+        <li>When a return or refund is approved, Part One refunds you to your original payment method. [Refund amounts when delivery is included in the price: to be confirmed.]</li>
+                <li>Refunds can take [X] business days to appear, depending on your bank.</li>
       </ul>
     ),
   },
@@ -157,9 +157,9 @@ const sections: LegalSection[] = [
             agreement ([X]%). We may change the rate with [30] days&apos; notice.
           </li>
           <li>
-            <strong>Payouts.</strong> Your earnings from an order (the item price minus commission, plus the delivery
-            fee) become available once the order is marked Delivered. Available earnings are paid to your registered
-            bank account once your balance reaches ₦50,000.
+            <strong>Payouts.</strong> Your earnings from an order (what the buyer paid, minus commission) are released
+            once the buyer confirms receipt. Part One pays released earnings to your registered bank account. [What
+            happens if a buyer never confirms: to be confirmed.]
           </li>
           <li>
             <strong>Refunds and chargebacks.</strong> Refunds and chargebacks on your orders are deducted from your
