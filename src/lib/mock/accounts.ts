@@ -30,7 +30,7 @@ export const platformSettings: PlatformSettings = {
 
 export const users: User[] = [
   { id: "usr_customer", name: "Adaeze Okafor", email: "adaeze@example.com", avatarUrl: null, sellerBrandId: null, adminRole: null, status: "active", createdAt: "2026-09-01T10:00:00Z" },
-  { id: "usr_seller", name: "Kunle A.", email: "seller@demo.example", avatarUrl: null, sellerBrandId: "brd_severe", adminRole: null, status: "active", createdAt: "2026-06-01T10:00:00Z" },
+  { id: "usr_seller", name: "Kunle Danfo", email: "kunle@danfo.example", avatarUrl: null, sellerBrandId: "brd_danfo", adminRole: null, status: "active", createdAt: "2026-06-01T10:00:00Z" },
   { id: "usr_founder", name: "Founder (demo)", email: "founder@partone.example", avatarUrl: null, sellerBrandId: null, adminRole: "founder", status: "active", createdAt: "2026-05-01T10:00:00Z" },
   { id: "usr_reports", name: "Report Manager (demo)", email: "reports@partone.example", avatarUrl: null, sellerBrandId: null, adminRole: "report_manager", status: "active", createdAt: "2026-05-01T10:00:00Z" },
   { id: "usr_dev", name: "Developer (demo)", email: "dev@partone.example", avatarUrl: null, sellerBrandId: null, adminRole: "developer", status: "active", createdAt: "2026-05-01T10:00:00Z" },
@@ -73,26 +73,26 @@ interface OrderSpec {
 
 const specs: OrderSpec[] = [
   { number: "1001", customer: 0, createdAt: "2026-11-02T14:10:00Z", parts: [
-    { brandId: "brd_severe", status: "delivered", items: [{ slug: "conductor-heavyweight-tee", qty: 2 }, { slug: "conductor-cap", qty: 1 }] },
-    { brandId: "brd_motherlan", status: "delivered", items: [{ slug: "poster-boy-tee", qty: 1 }] },
+    { brandId: "brd_danfo", status: "delivered", items: [{ slug: "conductor-heavyweight-tee", qty: 2 }, { slug: "conductor-cap", qty: 1 }] },
+    { brandId: "brd_yaba", status: "delivered", items: [{ slug: "poster-boy-tee", qty: 1 }] },
   ] },
   { number: "1007", customer: 0, createdAt: "2026-11-19T09:25:00Z", parts: [
-    { brandId: "brd_vivendii", status: "shipped", items: [{ slug: "low-rise-parachute-cargo", qty: 1 }] },
-    { brandId: "brd_lsp", status: "processing", items: [{ slug: "dune-linen-shirt", qty: 1, v: 2 }] },
-    { brandId: "brd_severe", status: "paid", items: [{ slug: "route-12-hoodie", qty: 1 }] },
+    { brandId: "brd_eko", status: "shipped", items: [{ slug: "low-rise-parachute-cargo", qty: 1 }] },
+    { brandId: "brd_harmattan", status: "processing", items: [{ slug: "dune-linen-shirt", qty: 1, v: 2 }] },
+    { brandId: "brd_danfo", status: "paid", items: [{ slug: "route-12-hoodie", qty: 1 }] },
   ] },
   { number: "1004", customer: 1, createdAt: "2026-11-10T18:40:00Z", parts: [
-    { brandId: "brd_severe", status: "delivered", items: [{ slug: "side-stripe-cargo", qty: 1 }] },
+    { brandId: "brd_danfo", status: "delivered", items: [{ slug: "danfo-stripe-cargo", qty: 1 }] },
   ] },
   { number: "1005", customer: 1, createdAt: "2026-11-14T11:05:00Z", parts: [
-    { brandId: "brd_severe", status: "refunded", items: [{ slug: "conductor-heavyweight-tee", qty: 1, v: 3 }] },
-    { brandId: "brd_orange", status: "delivered", items: [{ slug: "monogram-heavy-tee", qty: 1 }] },
+    { brandId: "brd_danfo", status: "refunded", items: [{ slug: "conductor-heavyweight-tee", qty: 1, v: 3 }] },
+    { brandId: "brd_ivory", status: "delivered", items: [{ slug: "monogram-heavy-tee", qty: 1 }] },
   ] },
   { number: "1006", customer: 0, createdAt: "2026-11-17T08:00:00Z", parts: [
-    { brandId: "brd_wnc", status: "cancelled", items: [{ slug: "throttle-joggers", qty: 1 }] },
+    { brandId: "brd_okada", status: "cancelled", items: [{ slug: "throttle-joggers", qty: 1 }] },
   ] },
   { number: "1008", customer: 1, createdAt: "2026-11-23T16:30:00Z", parts: [
-    { brandId: "brd_severe", status: "processing", items: [{ slug: "side-stripe-cargo", qty: 1, v: 4 }, { slug: "conductor-heavyweight-tee", qty: 3 }] },
+    { brandId: "brd_danfo", status: "processing", items: [{ slug: "danfo-stripe-cargo", qty: 1, v: 4 }, { slug: "conductor-heavyweight-tee", qty: 3 }] },
   ] },
 ];
 
@@ -156,7 +156,7 @@ function buildOrder(spec: OrderSpec): MarketplaceOrder {
 export const orders: MarketplaceOrder[] = specs.map(buildOrder).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 // ---------------------------------------------------------------------------
-// Seller ledger and payouts (Severe Nature is the demo seller)
+// Seller ledger and payouts (Danfo Works is the demo seller)
 // ---------------------------------------------------------------------------
 
 export const ledger: LedgerEntry[] = orders
@@ -183,14 +183,14 @@ export const ledger: LedgerEntry[] = orders
     return entries;
   })
   .concat([
-    { id: "led_po_1", brandId: "brd_severe", type: "payout", amount: -6_120_000, sellerOrderNumber: null, state: "settled", description: "Payout to GTBank ••••4321", createdAt: "2026-10-30T12:00:00Z" },
-    { id: "led_po_1_src", brandId: "brd_severe", type: "adjustment", amount: 6_120_000, sellerOrderNumber: null, state: "settled", description: "October delivered orders (before ledger import)", createdAt: "2026-10-29T12:00:00Z" },
+    { id: "led_po_1", brandId: "brd_danfo", type: "payout", amount: -6_120_000, sellerOrderNumber: null, state: "settled", description: "Payout to GTBank ••••4321", createdAt: "2026-10-30T12:00:00Z" },
+    { id: "led_po_1_src", brandId: "brd_danfo", type: "adjustment", amount: 6_120_000, sellerOrderNumber: null, state: "settled", description: "October delivered orders (before ledger import)", createdAt: "2026-10-29T12:00:00Z" },
   ]);
 
 export const payouts: Payout[] = [
-  { id: "po_1", brandId: "brd_severe", amount: 6_120_000, status: "paid", transferReference: "TRF_8c1d0f", bankLabel: "GTBank ••••4321", createdAt: "2026-10-30T12:00:00Z" },
-  { id: "po_2", brandId: "brd_motherlan", amount: 5_400_000, status: "paid", transferReference: "TRF_77ab21", bankLabel: "Access ••••9012", createdAt: "2026-11-05T12:00:00Z" },
-  { id: "po_3", brandId: "brd_vivendii", amount: 7_850_000, status: "processing", transferReference: "TRF_a90e33", bankLabel: "Kuda ••••5566", createdAt: "2026-11-24T12:00:00Z" },
+  { id: "po_1", brandId: "brd_danfo", amount: 6_120_000, status: "paid", transferReference: "TRF_8c1d0f", bankLabel: "GTBank ••••4321", createdAt: "2026-10-30T12:00:00Z" },
+  { id: "po_2", brandId: "brd_yaba", amount: 5_400_000, status: "paid", transferReference: "TRF_77ab21", bankLabel: "Access ••••9012", createdAt: "2026-11-05T12:00:00Z" },
+  { id: "po_3", brandId: "brd_eko", amount: 7_850_000, status: "processing", transferReference: "TRF_a90e33", bankLabel: "Kuda ••••5566", createdAt: "2026-11-24T12:00:00Z" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -199,8 +199,8 @@ export const payouts: Payout[] = [
 
 export const notificationsByUser: Record<string, Notification[]> = {
   usr_customer: [
-    { id: "ntf_1", type: "order_status", title: "Order 1007-A shipped", body: "Vivendii shipped your Low-Rise Parachute Cargo.", href: "/account/orders/ord_1007", readAt: null, createdAt: "2026-11-24T10:00:00Z" },
-    { id: "ntf_2", type: "order_status", title: "Order 1007-B is being prepared", body: "Lagos Space Programme is processing your order.", href: "/account/orders/ord_1007", readAt: null, createdAt: "2026-11-21T09:00:00Z" },
+    { id: "ntf_1", type: "order_status", title: "Order 1007-A shipped", body: "Eko Static shipped your Low-Rise Parachute Cargo.", href: "/account/orders/ord_1007", readAt: null, createdAt: "2026-11-24T10:00:00Z" },
+    { id: "ntf_2", type: "order_status", title: "Order 1007-B is being prepared", body: "Harmattan Studio is processing your order.", href: "/account/orders/ord_1007", readAt: null, createdAt: "2026-11-21T09:00:00Z" },
     { id: "ntf_3", type: "order_paid", title: "Payment received", body: `We received ${formatNaira(orders.find((o) => o.number === "1007")!.total)} for order 1007.`, href: "/account/orders/ord_1007", readAt: "2026-11-19T10:00:00Z", createdAt: "2026-11-19T09:26:00Z" },
     { id: "ntf_4", type: "refund", title: "Order 1006 cancelled", body: "Your refund has been sent to your card.", href: "/account/orders/ord_1006", readAt: "2026-11-17T14:00:00Z", createdAt: "2026-11-17T13:00:00Z" },
   ],
@@ -217,7 +217,7 @@ export const notificationsByUser: Record<string, Notification[]> = {
 
 export const savedProductSlugs = ["archive-denim-jacket", "dispatch-runner", "club-varsity-jacket", "dune-linen-shirt"];
 export const likedProductSlugs = ["chrome-baby-tee", "poster-boy-tee", "market-day-chore-jacket", "acid-wash-flannel", "pit-lane-track-jacket"];
-export const followedBrandIds = ["brd_severe", "brd_vivendii", "brd_motherlan"];
+export const followedBrandIds = ["brd_danfo", "brd_eko", "brd_yaba"];
 
 export const reposts: Repost[] = [
   { id: "rp_1", userName: "Tobi A.", productId: "prd_12", caption: "Chrome season is back 🔥", createdAt: "2026-11-24T19:00:00Z" },
@@ -225,29 +225,8 @@ export const reposts: Repost[] = [
   { id: "rp_3", userName: "Emeka U.", productId: "prd_1", caption: null, createdAt: "2026-11-24T11:45:00Z" },
   { id: "rp_4", userName: "Bisola F.", productId: "prd_25", caption: "Saving up for this one.", createdAt: "2026-11-23T21:10:00Z" },
   { id: "rp_5", userName: "Seun K.", productId: "prd_16", caption: "Track jacket of the year", createdAt: "2026-11-23T13:30:00Z" },
-  { id: "rp_6", userName: "Aisha B.", productId: "prd_8", caption: "Concert poster tee 🎶", createdAt: "2026-11-22T17:00:00Z" },
+  { id: "rp_6", userName: "Aisha B.", productId: "prd_8", caption: "Lagos concert poster tee 🎶", createdAt: "2026-11-22T17:00:00Z" },
   { id: "rp_7", userName: "Ifeanyi N.", productId: "prd_22", caption: null, createdAt: "2026-11-22T09:15:00Z" },
-  { id: "rp_8", userName: "Zainab M.", productId: "prd_12", caption: "Need the pink one", createdAt: "2026-11-24T20:40:00Z" },
-  { id: "rp_9", userName: "Kunle D.", productId: "prd_2", caption: "Best cargos I own", createdAt: "2026-11-24T08:05:00Z" },
-  { id: "rp_10", userName: "Ngozi E.", productId: "prd_5", caption: "Linen for December", createdAt: "2026-11-23T18:50:00Z" },
-  { id: "rp_11", userName: "Dayo P.", productId: "prd_18", caption: null, createdAt: "2026-11-23T10:20:00Z" },
-  { id: "rp_12", userName: "Halima S.", productId: "prd_27", caption: "Wedding season fit", createdAt: "2026-11-23T07:45:00Z" },
-  { id: "rp_13", userName: "Uche O.", productId: "prd_9", caption: "These washes are different every time", createdAt: "2026-11-22T22:30:00Z" },
-  { id: "rp_14", userName: "Femi T.", productId: "prd_1", caption: "Restocked in black", createdAt: "2026-11-22T19:10:00Z" },
-  { id: "rp_15", userName: "Amaka N.", productId: "prd_13", caption: null, createdAt: "2026-11-22T14:00:00Z" },
-  { id: "rp_16", userName: "Tunde L.", productId: "prd_3", caption: "Puff print on the back is clean", createdAt: "2026-11-22T11:35:00Z" },
-  { id: "rp_17", userName: "Ruth I.", productId: "prd_24", caption: "Gifting this", createdAt: "2026-11-21T20:25:00Z" },
-  { id: "rp_18", userName: "Bayo K.", productId: "prd_17", caption: null, createdAt: "2026-11-21T16:15:00Z" },
-  { id: "rp_19", userName: "Fatima Y.", productId: "prd_6", caption: "Pleats done right", createdAt: "2026-11-21T12:00:00Z" },
-  { id: "rp_20", userName: "Chidi A.", productId: "prd_16", caption: null, createdAt: "2026-11-21T09:30:00Z" },
-  { id: "rp_21", userName: "Kemi O.", productId: "prd_11", caption: "Cracked print, perfect", createdAt: "2026-11-20T21:45:00Z" },
-  { id: "rp_22", userName: "Ola B.", productId: "prd_20", caption: "Double knee for life", createdAt: "2026-11-20T17:20:00Z" },
-  { id: "rp_23", userName: "Ese M.", productId: "prd_14", caption: null, createdAt: "2026-11-20T13:10:00Z" },
-  { id: "rp_24", userName: "Gbenga R.", productId: "prd_26", caption: "Investment piece", createdAt: "2026-11-20T08:40:00Z" },
-  { id: "rp_25", userName: "Nneka C.", productId: "prd_8", caption: null, createdAt: "2026-11-19T19:55:00Z" },
-  { id: "rp_26", userName: "Yusuf H.", productId: "prd_15", caption: "Winter in Jos needs this", createdAt: "2026-11-19T15:05:00Z" },
-  { id: "rp_27", userName: "Adaeze F.", productId: "prd_2", caption: null, createdAt: "2026-11-19T10:30:00Z" },
-  { id: "rp_28", userName: "Victor E.", productId: "prd_23", caption: "Grunge but make it Lagos", createdAt: "2026-11-18T18:00:00Z" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -256,8 +235,8 @@ export const reposts: Repost[] = [
 
 export const reports: Report[] = [
   { id: "rpt_1", targetType: "comment", targetId: "com_prd_4_1", targetLabel: "Comment on Conductor Cap: “dm me for cheaper copies”", reason: "spam", details: "Advertising fakes in the comments.", reporterName: "Kunle D.", status: "open", createdAt: "2026-11-24T08:00:00Z" },
-  { id: "rpt_2", targetType: "product", targetId: "prd_28", targetLabel: "Signet Ring — Orange Culture", reason: "misleading", details: "Photos look like a different ring.", reporterName: "Tobi A.", status: "open", createdAt: "2026-11-23T12:00:00Z" },
-  { id: "rpt_3", targetType: "review", targetId: "rev_prd_9_0", targetLabel: "Review on Reworked Carpenter Jeans (1★)", reason: "offensive", details: "Insulting language toward the brand owner.", reporterName: "Motherlan", status: "open", createdAt: "2026-11-22T15:00:00Z" },
+  { id: "rpt_2", targetType: "product", targetId: "prd_28", targetLabel: "Signet Ring — Ivory Tower Club", reason: "misleading", details: "Photos look like a different ring.", reporterName: "Tobi A.", status: "open", createdAt: "2026-11-23T12:00:00Z" },
+  { id: "rpt_3", targetType: "review", targetId: "rev_prd_9_0", targetLabel: "Review on Reworked Carpenter Jeans (1★)", reason: "offensive", details: "Insulting language toward the brand owner.", reporterName: "Yaba Archive", status: "open", createdAt: "2026-11-22T15:00:00Z" },
   { id: "rpt_4", targetType: "comment", targetId: "com_prd_12_0", targetLabel: "Comment on Chrome Baby Tee", reason: "spam", details: "Link spam.", reporterName: "Aisha B.", status: "actioned", createdAt: "2026-11-18T10:00:00Z" },
 ];
 

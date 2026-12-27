@@ -9,7 +9,7 @@ const NEW_DAYS = 14;
 // Replace with the server-provided `isNew` flag once the API exists.
 const MOCK_NOW = Date.parse("2026-11-25T00:00:00Z");
 
-/** Product tile (brand inspo, D-050): white boxed card, heart top-right, BRAND / name / bold price / swatches. */
+/** Product tile (brand inspo): white card, heart top-right, BRAND / name / bold price / swatches. */
 export function ProductCard({ product }: { product: ProductWithBrand }) {
   const isNew = MOCK_NOW - Date.parse(product.createdAt) < NEW_DAYS * 86_400_000;
   const colors = [...new Map(product.variants.map((v) => [v.color.name, v.color])).values()];
@@ -17,9 +17,9 @@ export function ProductCard({ product }: { product: ProductWithBrand }) {
   return (
     <Link
       href={`/products/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-sm bg-card shadow-sm ring-1 ring-black/5"
+      className="group flex flex-col"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-secondary">
         <ProductArt
           type={product.type}
           tone={product.tone}
@@ -38,13 +38,11 @@ export function ProductCard({ product }: { product: ProductWithBrand }) {
           <Heart className="size-4" />
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-        <span className="text-[11px] font-semibold uppercase text-foreground/70">
-          {product.brand.name}
-        </span>
+      <div className="flex flex-1 flex-col gap-1 pt-3">
+        <span className="text-xs text-muted-foreground">{product.brand.name}</span>
         <span className="line-clamp-2 font-medium leading-snug group-hover:underline sm:line-clamp-1">{product.name}</span>
         <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="font-bold">{formatNaira(product.price)}</span>
+          <span>{formatNaira(product.price)}</span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Star className="size-3 fill-current" aria-hidden />
             {product.ratingAvg.toFixed(1)}
@@ -68,7 +66,7 @@ export function ProductCard({ product }: { product: ProductWithBrand }) {
 
 export function ProductGrid({ products }: { products: ProductWithBrand[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

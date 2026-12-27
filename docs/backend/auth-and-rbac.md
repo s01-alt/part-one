@@ -83,33 +83,9 @@ UPDATE/DELETE on `audit_log`). Required for:
 
 Fields: actor, actor role, action, target, before/after JSON, IP, time.
 
-## Current implementation (D-053)
+## Replacing the mock
 
-Until the API exists, sign-in runs inside the Next.js app with the same tables
-and cookie described above:
-
-| Piece | File |
-|---|---|
-| Google OAuth + ID-token check | `src/lib/auth/google.ts` |
-| Users and sessions (Prisma) | `src/lib/auth/store.ts`, `prisma/schema.prisma` |
-| Start / callback | `src/app/api/auth/google/{start,callback}/route.ts` |
-| Current user, guards | `src/lib/auth/session.ts` |
-| Optimistic redirect | `src/proxy.ts` (checks `p1_session`) |
-| Migration | `prisma/migrations/20261205000000_auth/migration.sql` |
-
-Setup:
-
-1. Copy `.env.example` to `.env` and fill it in.
-2. Google Cloud Console → OAuth client (Web). Redirect URI:
-   `{APP_URL}/api/auth/google/callback` (one per environment).
-3. `npm run db:migrate` applies the migration to `DIRECT_URL`.
-4. Put your email in `FOUNDER_EMAILS` to become Founder on first sign-in.
-   Sellers are granted by setting `users.seller_brand_id` (no UI yet).
-
-Signed-in Google users see real identity but the catalogue, orders and seller
-data are still mock data, so a new account starts empty.
-
-## Demo accounts
-
-The old `p1_mock_session` cookie still works for previewing roles, but only
-when `ALLOW_DEMO_LOGIN=1`. Leave it unset in production (D-043).
+`src/lib/auth/session.ts` currently trusts a plain `p1_mock_session` cookie
+containing a user ID. **It is insecure by design and must be deleted before any
+deployment** (D-043). Replacement: `getCurrentUser()` calls `GET /v1/me`
+forwarding the request's cookie; `proxy.ts` checks for `p1_session` instead.

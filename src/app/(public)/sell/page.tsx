@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHero } from "@/components/site/page-hero";
 
 export const metadata: Metadata = {
   title: "Sell",
@@ -17,31 +15,28 @@ const POINTS = [
 
 export default function SellPage() {
   return (
-    <>
-      <PageHero
-        title="Sell on Part One"
-        description="A marketplace for original Nigerian streetwear brands. We review every application."
-      >
-        <Button asChild variant="brand" className="h-12 px-7">
-          <Link href="/sell/apply">
-            Apply to sell <ArrowRight data-icon="inline-end" />
-          </Link>
+    <div className="mx-auto max-w-5xl px-4 py-24 sm:px-6">
+      <h1 className="font-heading text-6xl uppercase leading-[0.9] sm:text-7xl">Sell on Part One</h1>
+      <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+        A marketplace for original Nigerian streetwear brands. We review every application.
+      </p>
+      <div className="mt-10 flex flex-wrap items-center gap-6">
+        <Button asChild variant="brand" className="h-12 px-7 text-sm">
+          <Link href="/sell/apply">Apply to sell</Link>
         </Button>
-        <Button asChild variant="inverse" className="h-12 px-7">
-          <Link href="/terms#sellers">Seller terms</Link>
-        </Button>
-      </PageHero>
+        <Link href="/terms#sellers" className="text-sm font-medium hover:underline">
+          Seller terms
+        </Link>
+      </div>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
-        <dl className="grid gap-4 md:grid-cols-3">
-          {POINTS.map((p) => (
-            <div key={p.title} className="rounded-sm bg-card p-6 shadow-sm ring-1 ring-black/5">
-              <dt className="font-heading text-2xl uppercase leading-none">{p.title}</dt>
-              <dd className="mt-3 text-muted-foreground">{p.body}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </>
+      <dl className="mt-24 grid gap-10 border-t pt-12 md:grid-cols-3">
+        {POINTS.map((p) => (
+          <div key={p.title}>
+            <dt className="font-medium">{p.title}</dt>
+            <dd className="mt-2 text-muted-foreground">{p.body}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

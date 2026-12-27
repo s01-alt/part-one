@@ -1,5 +1,4 @@
 import { TriangleAlert } from "lucide-react";
-import { PageHero } from "@/components/site/page-hero";
 
 export interface LegalSection {
   id: string;
@@ -23,12 +22,10 @@ export function LegalPage({
   sections: LegalSection[];
 }) {
   return (
-    <>
-    <PageHero title={title} description={`Last updated: ${updated}`} />
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div
         role="note"
-        className="mb-10 flex gap-3 rounded-sm border border-dashed bg-muted p-4 text-sm"
+        className="mb-10 flex gap-3 rounded-md bg-muted p-4 text-sm"
       >
         <TriangleAlert className="size-5 shrink-0 text-foreground" aria-hidden />
         <p>
@@ -37,9 +34,12 @@ export function LegalPage({
         </p>
       </div>
 
-      <div className="grid gap-12 lg:grid-cols-[240px_1fr]">
+      <h1 className="font-heading text-4xl uppercase sm:text-5xl">{title}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Last updated: {updated}</p>
+
+      <div className="mt-10 grid gap-12 lg:grid-cols-[240px_1fr]">
         <nav aria-label="On this page" className="lg:sticky lg:top-24 lg:h-fit">
-          <h2 className="mb-3 font-heading text-xl uppercase leading-none">On this page</h2>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">On this page</h2>
           <ol className="flex flex-col gap-1.5 text-sm">
             {sections.map((s, i) => (
               <li key={s.id}>
@@ -64,6 +64,5 @@ export function LegalPage({
         </article>
       </div>
     </div>
-    </>
   );
 }

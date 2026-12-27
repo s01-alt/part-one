@@ -72,12 +72,12 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
         <div className="grid gap-10 py-10 lg:grid-cols-[260px_1fr]">
           <aside className="flex flex-col gap-6 text-sm">
             <div className="flex flex-col gap-2">
-              <h2 className="font-heading text-xl uppercase leading-none">About</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">About</h2>
               <p>{brand.description}</p>
             </div>
             {socials.length > 0 && (
               <div className="flex flex-col gap-2">
-                <h2 className="font-heading text-xl uppercase leading-none">Links</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Links</h2>
                 <ul className="flex flex-col gap-1">
                   {socials.map((s) => (
                     <li key={s.label}>
@@ -95,7 +95,7 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
               </div>
             )}
             <div className="flex flex-col gap-2">
-              <h2 className="font-heading text-xl uppercase leading-none">Delivery</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Delivery</h2>
               <p>
                 Ships from {brand.city}. Delivery fee {formatNaira(brand.shippingFee)} per order.
               </p>

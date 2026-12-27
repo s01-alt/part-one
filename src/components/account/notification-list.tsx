@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export function NotificationList({ items }: { items: Notification[] }) {
   if (!items.length) return <EmptyState title="No notifications" />;
   return (
-    <ul className="flex flex-col divide-y rounded-sm bg-card shadow-sm ring-1 ring-black/5">
+    <ul className="flex flex-col divide-y rounded-lg border bg-card">
       {items.map((n) => {
         const body = (
           <div className="flex gap-3 p-4">

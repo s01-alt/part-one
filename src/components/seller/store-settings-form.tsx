@@ -23,7 +23,7 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
         setSaved(true);
       }}
     >
-      <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
+      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">Storefront</h2>
         <div className="flex items-center gap-4">
           <span className="flex size-16 items-center justify-center rounded-full font-heading text-2xl uppercase" style={{ backgroundColor: brand.tone }} aria-hidden>
@@ -51,7 +51,7 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
+      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">Delivery</h2>
         <F
           id="shippingFee"
@@ -66,7 +66,7 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
         </p>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
+      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">Payout bank account</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">

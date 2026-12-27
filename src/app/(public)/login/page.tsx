@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { mockSignIn } from "@/lib/auth/actions";
-import { demoLoginEnabled, safeNext } from "@/lib/auth/config";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/permissions";
 import { users } from "@/lib/mock/accounts";
 
@@ -44,66 +43,53 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   );
 }
 
-const ERRORS: Record<string, string> = {
-  cancelled: "Google sign-in was cancelled.",
-  expired: "That sign-in link expired. Please try again.",
-  failed: "We couldn't sign you in with Google. Please try again.",
-  suspended: "This account is suspended.",
-  unavailable: "Google sign-in isn't set up on this server yet.",
-};
-
 async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const params = await searchParams;
-  const next = safeNext(params.next, "");
-  const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
-  const googleHref = `/api/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+  const raw = (await searchParams).next;
+  const next = typeof raw === "string" ? raw : "";
 
   return (
     <>
-      {error && (
-        <p role="alert" className="rounded-sm bg-card px-4 py-3 text-sm shadow-sm ring-1 ring-destructive/40">
-          {error}
+      {/* MOCK: real button will link to the backend's Google OAuth start URL. */}
+      <form action={mockSignIn}>
+        <input type="hidden" name="userId" value="usr_customer" />
+        <input type="hidden" name="next" value={next} />
+        <button
+          type="submit"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-md border bg-card font-medium hover:border-foreground"
+        >
+          <GoogleIcon /> Continue with Google
+        </button>
+      </form>
+
+      <section className="rounded-lg border border-dashed bg-muted p-4" aria-labelledby="demo-heading">
+        <h2 id="demo-heading" className="text-sm font-semibold">
+          Demo mode
+        </h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Google sign-in isn&apos;t connected yet. Pick a demo account to preview each role.
         </p>
-      )}
-
-      <a
-        href={googleHref}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-sm bg-card font-semibold shadow-sm ring-1 ring-black/5 hover:ring-foreground/40"
-      >
-        <GoogleIcon /> Continue with Google
-      </a>
-
-      {demoLoginEnabled() && (
-        <section className="rounded-sm border border-dashed bg-muted p-4" aria-labelledby="demo-heading">
-          <h2 id="demo-heading" className="text-sm font-semibold">
-            Demo accounts
-          </h2>
-          <p className="mb-3 text-xs text-muted-foreground">
-            Preview each role with mock data. Turned off when ALLOW_DEMO_LOGIN isn&apos;t set.
-          </p>
-          <ul className="flex flex-col gap-2">
-            {users
-              .filter((u) => u.status === "active" && u.id !== "usr_tobi")
-              .map((u) => (
-                <li key={u.id}>
-                  <form action={mockSignIn}>
-                    <input type="hidden" name="userId" value={u.id} />
-                    <input type="hidden" name="next" value={next} />
-                    <button
-                      type="submit"
-                      className="flex w-full items-center justify-between rounded-sm bg-card px-3 py-2 text-left text-sm ring-1 ring-black/5 hover:ring-foreground/40"
-                    >
-                      <span className="font-medium">{u.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole]}` : u.sellerBrandId ? "Seller · Severe Nature" : "Customer"}
-                      </span>
-                    </button>
-                  </form>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+        <ul className="flex flex-col gap-2">
+          {users
+            .filter((u) => u.status === "active" && u.id !== "usr_tobi")
+            .map((u) => (
+              <li key={u.id}>
+                <form action={mockSignIn}>
+                  <input type="hidden" name="userId" value={u.id} />
+                  <input type="hidden" name="next" value={next} />
+                  <button
+                    type="submit"
+                    className="flex w-full items-center justify-between rounded-md border bg-card px-3 py-2 text-left text-sm hover:border-foreground"
+                  >
+                    <span className="font-medium">{u.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole]}` : u.sellerBrandId ? "Seller · Danfo Works" : "Customer"}
+                    </span>
+                  </button>
+                </form>
+              </li>
+            ))}
+        </ul>
+      </section>
     </>
   );
 }

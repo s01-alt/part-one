@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { MOCK_SESSION_COOKIE, SESSION_COOKIE, demoLoginEnabled } from "@/lib/auth/config";
 
 /**
  * Optimistic auth check: send signed-out visitors to /login before rendering
@@ -7,9 +6,10 @@ import { MOCK_SESSION_COOKIE, SESSION_COOKIE, demoLoginEnabled } from "@/lib/aut
  * authorisation happens in lib/auth/session.ts (and, later, in the backend API
  * on every request).
  */
+const SESSION_COOKIE = "p1_mock_session"; // keep in sync with lib/auth/session.ts
+
 export function proxy(request: NextRequest) {
   if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
-  if (demoLoginEnabled() && request.cookies.has(MOCK_SESSION_COOKIE)) return NextResponse.next();
   const url = request.nextUrl.clone();
   url.pathname = "/login";
   url.search = `?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;

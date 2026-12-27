@@ -71,16 +71,6 @@ the backend:
 6. Cart: keep Zustand for signed-out users; on sign-in call `POST /v1/cart/merge`
    and switch to the server cart.
 
-## Design system (D-050)
-
-Read `docs/decisions.md` (D-046 to D-050) before any design work. In short:
-
-- Reference: `docs/design/homepage-inspo.png`. Ink black + warm off-white, condensed uppercase headings (`font-heading`), italic PART 1 wordmark, lime for the main action and accents.
-- Page top: `PageHero` (dark band, title + one plain line, optional buttons). Section titles: `SectionHeader`. Both in `src/components/site/page-hero.tsx`.
-- Product grids: `ProductGrid` / `ProductCard` (boxed white card). Cards and panels: `bg-card shadow-sm ring-1 ring-black/5 rounded-sm`; dashboards use `StatCard` / `Panel` from `app/page-parts.tsx`.
-- Buttons: `Button` variants — `brand` (lime main action), `inverse` (outline on dark), `default`/`outline` (bold uppercase).
-- Never: small labels above headings (eyebrows), gradient text, filler slogans, decorative badges, invented numbers or promises.
-
 ## Images
 
 Mock products have no photos; `ProductArt` draws a placeholder silhouette. Real

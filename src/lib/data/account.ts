@@ -22,7 +22,6 @@ import {
   users,
 } from "@/lib/mock/accounts";
 import { isListed } from "@/lib/data/catalog";
-import { popularityScore } from "@/lib/data/popularity";
 import type {
   Brand,
   LedgerEntry,
@@ -77,28 +76,14 @@ export async function listMyNotifications(user: User): Promise<Notification[]> {
   return notificationsByUser[user.id] ?? [];
 }
 
-/**
- * GET /v1/feed/reposts — public community feed, ranked by product popularity
- * (D-051). Ties go to the newer repost. Two reposts of the same product are
- * never shown back to back.
- */
+/** GET /v1/feed/reposts — public community feed. */
 export async function listRepostFeed(): Promise<(Repost & { product: ProductWithBrand })[]> {
-  const ranked = reposts
+  return reposts
     .map((r) => {
       const p = products.find((x) => x.id === r.productId);
-      return p && isListed(p) ? { ...r, product: withBrand(p), score: popularityScore(p) } : null;
+      return p && isListed(p) ? { ...r, product: withBrand(p) } : null;
     })
-    .filter((x): x is Repost & { product: ProductWithBrand; score: number } => x !== null)
-    .sort((a, b) => b.score - a.score || b.createdAt.localeCompare(a.createdAt));
-
-  // Spread out repeats: take the best-ranked item whose product differs from the last one shown.
-  const feed: (Repost & { product: ProductWithBrand })[] = [];
-  while (ranked.length) {
-    const prev = feed.at(-1)?.productId;
-    const i = Math.max(0, ranked.findIndex((r) => r.productId !== prev));
-    feed.push(ranked.splice(i, 1)[0]);
-  }
-  return feed;
+    .filter((x): x is Repost & { product: ProductWithBrand } => x !== null);
 }
 
 // ---------------------------------------------------------------------------

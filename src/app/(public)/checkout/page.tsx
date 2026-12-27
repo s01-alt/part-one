@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/site/page-hero";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/cart/checkout-form";
 import { requireUser } from "@/lib/auth/session";
@@ -8,14 +7,12 @@ export const metadata: Metadata = { title: "Checkout" };
 
 export default function CheckoutPage() {
   return (
-    <>
-      <PageHero title="Checkout" />
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-sm bg-muted" />}>
-          <CheckoutGate />
-        </Suspense>
-      </div>
-    </>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <h1 className="mb-8 font-heading text-4xl uppercase sm:text-5xl">Checkout</h1>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-muted" />}>
+        <CheckoutGate />
+      </Suspense>
+    </div>
   );
 }
 

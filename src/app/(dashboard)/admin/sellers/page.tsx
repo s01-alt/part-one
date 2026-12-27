@@ -59,7 +59,7 @@ export default async function AdminSellersPage() {
           ))}
         </TabsContent>
         <TabsContent value="brands" className="pt-6">
-          <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
+          <div className="rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

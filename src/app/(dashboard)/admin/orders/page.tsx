@@ -14,7 +14,7 @@ export default async function AdminOrdersPage() {
   return (
     <>
       <PageHeader title="Orders" description="Every marketplace order and its seller orders." />
-      <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
+      <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

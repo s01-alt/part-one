@@ -28,7 +28,7 @@ export default async function SellerProductsPage() {
           </Button>
         }
       />
-      <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5">
+      <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

@@ -29,17 +29,10 @@ see `docs/backend/auth-and-rbac.md`.
 | `docs/design/homepage-inspo.png` | Brand reference for the visual language |
 | `AGENTS.md` | Next.js 16 notes for coding agents |
 
-## Status (2026-12-26)
+## Status
 
 - Frontend: home, waitlist, shop, product and brand pages, community feed, cart and
-  checkout UI, customer account, seller dashboard, admin dashboard — catalogue, orders
-  and seller data are still **mock data**.
-- Mock brands use real Nigerian brand names; products, prices and reviews are invented (D-052).
-- Community feed is ranked by a product popularity score (D-051). Trending and the
-  recommendation engine are planned, not built — see `docs/recommendations.md`.
-- Sign-in: real Google sign-in is built (D-053) but **not live** until the database and
-  Google OAuth client exist and their keys are set in Vercel (`.env.example`).
-  Demo accounts work only where `ALLOW_DEMO_LOGIN=1`.
-- Waitlist: validates but **does not store sign-ups yet** — D-045.
+  checkout UI, customer account, seller dashboard, admin dashboard — all on mock data.
+- Waitlist: validates but **does not store sign-ups yet** (no backend) — see `docs/decisions.md` D-045.
 - Legal pages: **drafts** that need review by a Nigerian lawyer.
-- Rest of the backend (orders, payments, payouts): **not started** — D-040 still awaiting approval.
+- Backend: **not started** — stack proposal awaiting approval (`docs/decisions.md` D-040).
