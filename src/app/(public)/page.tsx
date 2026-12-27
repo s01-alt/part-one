@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { ProductArt } from "@/components/product/product-art";
 import { ProductCard } from "@/components/product/product-card";
 import { SectionHeader } from "@/components/site/page-hero";
-import { getFacets, listBrands, listNewDrops } from "@/lib/data/catalog";
+import { getFacets, listBrandPosts, listBrands, listTrendingProducts } from "@/lib/data/catalog";
+import { PostCard } from "@/components/feed/post-card";
 import { STYLE_LABELS } from "@/lib/format";
 import type { ProductType, StyleTag } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,7 @@ const STYLE_ART: Record<StyleTag, { type: ProductType; tone: string }> = {
 
 const TRUST: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: ShieldCheck, title: "100% authentic", text: "Direct from brands" },
-  { icon: Truck, title: "Nationwide delivery", text: "Brands ship across Nigeria" },
+  { icon: Truck, title: "Delivery included", text: "Brands deliver across Lagos" },
   { icon: Lock, title: "Secure payments", text: "Pay safely with Paystack" },
   { icon: RotateCcw, title: "Clear refunds", text: "Returns policy in our terms" },
 ];
@@ -67,10 +68,15 @@ const WORDMARK = [
 ];
 
 export default async function HomePage() {
-  const [drops, brands, facets] = await Promise.all([listNewDrops(10), listBrands(), getFacets()]);
+  const [popular, brands, facets, brandPosts] = await Promise.all([
+    listTrendingProducts(10),
+    listBrands(),
+    getFacets(),
+    listBrandPosts(6),
+  ]);
   const styleCount = new Map(facets.styles.map((s) => [s.value, s.count]));
-  const heroPieces = drops.filter((p, i) => drops.findIndex((q) => q.type === p.type) === i).slice(0, 2);
-  const trending = drops.slice(0, 5);
+  const heroPieces = popular.filter((p, i) => popular.findIndex((q) => q.type === p.type) === i).slice(0, 2);
+  const trending = popular.slice(0, 5);
 
   return (
     <>
@@ -130,6 +136,16 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      {/* Brand posts (D-005): photos from brands, each linking to a product */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
+        <SectionHeader title="From the brands" href="/feed" linkLabel="Community" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brandPosts.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </div>
+      </section>
+
       {/* Shop by style */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
         <SectionHeader title="Shop by style" href="/shop" linkLabel="View all" />
@@ -181,7 +197,7 @@ export default async function HomePage() {
 
       {/* Trending pieces */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
-        <SectionHeader title="Trending pieces" href="/shop?sort=newest" linkLabel="View all" />
+        <SectionHeader title="Trending pieces" href="/shop" linkLabel="View all" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {trending.map((p, i) => (
             <div key={p.id} className={cn(i === 4 && "hidden lg:block", i === 3 && "sm:hidden lg:block")}>

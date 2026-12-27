@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MockNotice } from "@/components/app/page-parts";
 import { STYLE_LABELS, formatDate } from "@/lib/format";
-import { STYLE_TAGS } from "@/lib/types";
+import { LAGOS_AREAS, STYLE_TAGS } from "@/lib/types";
 
 /** Backend: POST /v1/seller-applications → status "pending". Bank details are collected after approval. */
 // MOCK: remembers the submitted application in this browser so returning
@@ -70,7 +70,7 @@ export function SellerApplicationForm({ contactName, email }: { contactName: str
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <F id="brandName" label="Brand name" />
-        <F id="city" label="City" placeholder="e.g. Lagos" />
+        <F id="location" label="Where you are based (area, Lagos)" placeholder="e.g. Yaba" />
         <F id="contactName" label="Your name" defaultValue={contactName} />
         <F id="email" label="Email" type="email" defaultValue={email} />
         <F id="phone" label="Phone" type="tel" placeholder="+234…" />
@@ -86,6 +86,20 @@ export function SellerApplicationForm({ contactName, email }: { contactName: str
           {STYLE_TAGS.map((s) => (
             <label key={s} className="flex items-center gap-2 text-sm">
               <Checkbox name="styles" value={s} /> {STYLE_LABELS[s]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-3 text-sm font-medium">Lagos areas you deliver to</legend>
+        <p className="mb-3 text-xs text-muted-foreground">
+          You deliver your own orders. Shoppers outside these areas can&apos;t check out your items.
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {LAGOS_AREAS.map((a) => (
+            <label key={a} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="deliveryAreas" value={a} />
+              {a}
             </label>
           ))}
         </div>

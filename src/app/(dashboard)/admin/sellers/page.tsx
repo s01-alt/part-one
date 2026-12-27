@@ -46,8 +46,10 @@ export default async function AdminSellersPage() {
                 <dd>
                   {a.contactName} · {a.email} · {a.phone}
                 </dd>
-                <dt className="text-muted-foreground">City</dt>
+                <dt className="text-muted-foreground">Based in</dt>
                 <dd>{a.city}</dd>
+                <dt className="text-muted-foreground">Delivers to</dt>
+                <dd>{a.deliveryAreas.join(", ")}</dd>
                 <dt className="text-muted-foreground">Instagram</dt>
                 <dd>@{a.instagram}</dd>
                 <dt className="text-muted-foreground">Styles</dt>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader, StatCard } from "@/components/app/page-parts";
+import { InviteButton } from "@/components/feed/invite-button";
 import { OrderSummaryRow } from "@/components/account/order-summary-row";
 import { requireUser } from "@/lib/auth/session";
 import { listMyFollowedBrands, listMyNotifications, listMyOrders, listMySaved } from "@/lib/data/account";
@@ -17,7 +18,9 @@ export default async function AccountOverviewPage() {
 
   return (
     <>
-      <PageHeader title={`Hi, ${user.name.split(" ")[0]}`} description="Your orders, saved pieces and brands." />
+      <PageHeader title={`Hi, ${user.name.split(" ")[0]}`} description="Your orders, saved pieces and brands."
+        actions={<InviteButton className="h-10 px-4 text-sm" />}
+      />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <StatCard label="Active orders" value={active.length} />
         <StatCard label="Saved" value={saved.saved.length} />

@@ -133,8 +133,8 @@ Ask Success before building anything that depends on these.
 
 - Final commission rate and base
 - How buyers' money is held, and whose name the account is in
-- VAT: the docs add it on top at checkout, but prices are now meant to be all-in
+- ~~VAT: the docs add it on top at checkout, but prices are now meant to be all-in~~ — answered 2026-12-26: VAT is added at checkout (D-054)
 - What happens if a buyer never confirms receipt
 - Whether following your first 3 or 5 brands gives a discount, as well as referral links
-- Customer reposts: keep them, or replace them with brand posts?
+- ~~Customer reposts: keep them, or replace them with brand posts?~~ — answered 2026-12-26: keep them, plus invite links (D-055)
 - Refund rules when delivery is part of the price (D-018, D-019)

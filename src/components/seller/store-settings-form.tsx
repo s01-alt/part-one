@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MockNotice } from "@/components/app/page-parts";
-import type { Brand } from "@/lib/types";
+import { LAGOS_AREAS, type Brand } from "@/lib/types";
 
 /**
  * Storefront + payout settings.
@@ -54,16 +54,27 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
       <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
         <h2 className="font-semibold">Delivery</h2>
         <F
-          id="shippingFee"
-          label="Delivery fee per order (₦)"
+          id="defaultDeliveryCost"
+          label="Default delivery cost per item (₦)"
           type="number"
           min={0}
           step={100}
-          defaultValue={brand.shippingFee / 100}
+          defaultValue={brand.defaultDeliveryCost / 100}
         />
         <p className="text-xs text-muted-foreground">
-          Charged once per order from your store. Delivery fees are not refunded to customers and stay with you.
+          Shoppers see one price: clothing plus delivery. You can change the delivery part on each product.
         </p>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">Lagos areas you deliver to</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {LAGOS_AREAS.map((a) => (
+              <label key={a} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="deliveryAreas" value={a} defaultChecked={brand.deliveryAreas.includes(a)} />
+                {a}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
       <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">

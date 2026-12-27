@@ -1,7 +1,8 @@
 # Backend architecture — PROPOSAL
 
-> **Status: Proposed — awaiting owner approval (D-040).** Do not start building
-> until this is approved. Every row below can be changed.
+> **Superseded in part (2026-12-26, D-040):** the backend stays inside the Next.js
+> app — no separate NestJS service. Postgres + Prisma (D-053), S3-compatible storage
+> and Paystack behind an interface still apply. See `../version-1-updates.md`.
 
 ## Shape
 

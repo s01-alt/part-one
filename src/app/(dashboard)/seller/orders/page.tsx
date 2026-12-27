@@ -23,7 +23,7 @@ export default async function SellerOrdersPage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Items</TableHead>
-                <TableHead>Your earnings</TableHead>
+                <TableHead>You get</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -38,7 +38,7 @@ export default async function SellerOrdersPage() {
                   <TableCell>{formatDate(o.createdAt)}</TableCell>
                   <TableCell>{o.customerName}</TableCell>
                   <TableCell>{o.lines.reduce((n, l) => n + l.quantity, 0)}</TableCell>
-                  <TableCell>{formatNaira(o.sellerEarnings)}</TableCell>
+                  <TableCell>{formatNaira(o.brandGets)}</TableCell>
                   <TableCell>
                     <StatusBadge status={o.status} />
                   </TableCell>

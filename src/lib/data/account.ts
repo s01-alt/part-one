@@ -145,6 +145,23 @@ export async function getSellerProduct(user: User, id: string): Promise<Product 
   return products.find((p) => p.id === id && p.brandId === user.sellerBrandId) ?? null;
 }
 
+/**
+ * POST /v1/me/orders/:orderId/seller-orders/:id/confirm-receipt
+ * The buyer confirms they received a delivered seller order. This releases the
+ * brand's money (D-023). Returns false if the order isn't theirs or isn't delivered.
+ * MOCK: mutates in-memory data, so it resets when the server restarts.
+ */
+export async function confirmReceipt(user: User, sellerOrderId: string): Promise<boolean> {
+  const order = orders.find((o) => o.customerId === user.id && o.sellerOrders.some((so) => so.id === sellerOrderId));
+  const so = order?.sellerOrders.find((x) => x.id === sellerOrderId);
+  if (!so || so.status !== "delivered" || so.receivedAt) return false;
+  so.receivedAt = new Date().toISOString();
+  for (const e of ledger) {
+    if (e.sellerOrderNumber === so.number && e.state === "pending") e.state = "available";
+  }
+  return true;
+}
+
 /** GET /v1/seller/balance */
 export async function getSellerBalance(user: User): Promise<SellerBalance> {
   const mine = ledger.filter((e) => e.brandId === user.sellerBrandId);
@@ -153,7 +170,6 @@ export async function getSellerBalance(user: User): Promise<SellerBalance> {
     pending: sum((e) => e.state === "pending"),
     available: sum((e) => e.state === "available"),
     paidOut: -sum((e) => e.type === "payout"),
-    payoutThreshold: platformSettings.payoutThreshold,
   };
 }
 

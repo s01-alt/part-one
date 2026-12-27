@@ -1,5 +1,7 @@
 # Orders, payments, refunds and payouts
 
+> **2026-12-26:** money rules updated for version 1 (section 1). Where later sections disagree, follow [`../version-1-updates.md`](../version-1-updates.md).
+
 > Draft. The most safety-critical part of the backend. Every rule here needs
 > automated tests before launch. Decision IDs refer to `docs/decisions.md`.
 
@@ -14,13 +16,21 @@ MarketplaceOrder #1001   (what the customer pays for — one Paystack transactio
 Per seller order (all kobo):
 
 ```
-items_subtotal  = Σ unit_price × quantity
-shipping_fee    = brand.shipping_fee                       (D-011)
-vat             = round(items_subtotal × vat_rate)         (D-013, D-014: items only)
-total           = items_subtotal + shipping_fee + vat
-commission      = round(items_subtotal × commission_rate)  (D-012: not on shipping)
-seller_earnings = items_subtotal − commission + shipping_fee
+listed_subtotal   = Σ (clothing_price + delivery_cost) × quantity   (D-011: delivery in the price)
+delivery_included = Σ delivery_cost × quantity                      (kept separate for records)
+discount          = referral discount, ≤ max_referral_discount       (D-004)
+buyer_pays        = listed_subtotal − discount
+commission        = round(buyer_pays × commission_rate)              (D-012, D-022)
+brand_gets        = buyer_pays − commission
+vat               = round(buyer_pays × vat_rate)                     (D-054: added at checkout)
+total             = buyer_pays + vat
 ```
+
+Implemented once in `src/lib/money.ts` and tested in `src/lib/money.test.ts`
+(`npm test`), including the worked example in version-1-updates.md.
+Money is released after the buyer confirms receipt (`seller_orders.received_at`, D-023);
+payouts are manual (D-024). Sections below that mention delivery fees, ₦50k
+thresholds or release on Delivered are out of date — version-1-updates.md wins.
 
 `commission_rate` = `brands.commission_rate ?? platform_settings.default_commission_rate`,
 **copied onto the seller order** at checkout. Rounding: half-up to the kobo, per seller order.

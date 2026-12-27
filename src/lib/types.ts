@@ -26,6 +26,27 @@ export const STYLE_TAGS = [
 ] as const;
 export type StyleTag = (typeof STYLE_TAGS)[number];
 
+/** Lagos delivery areas shoppers pick from (version 1 launches in Lagos only). */
+export const LAGOS_AREAS = [
+  "Agege",
+  "Ajah",
+  "Apapa",
+  "Festac",
+  "Gbagada",
+  "Ikeja",
+  "Ikorodu",
+  "Ikoyi",
+  "Lekki",
+  "Magodo",
+  "Maryland",
+  "Ogba",
+  "Oshodi",
+  "Surulere",
+  "Victoria Island",
+  "Yaba",
+] as const;
+export type LagosArea = (typeof LAGOS_AREAS)[number];
+
 export const PRODUCT_TYPES = [
   "t-shirt",
   "shirt",
@@ -76,8 +97,10 @@ export interface Brand {
   tone: string;
   socials: SocialLinks;
   status: SellerStatus;
-  /** Flat shipping fee per seller order (pending decision — see docs/decisions.md). */
-  shippingFee: Kobo;
+  /** Default delivery cost per item, copied onto new products (D-011). */
+  defaultDeliveryCost: Kobo;
+  /** Lagos areas the brand delivers to (version 1 launches in Lagos only). */
+  deliveryAreas: LagosArea[];
   followerCount: number;
   /** Derived from the brand's product ratings — there is no separate seller rating. */
   ratingAvg: number;
@@ -102,7 +125,7 @@ export interface ProductVariant {
   size: string;
   color: Color;
   stock: number;
-  /** Optional variant-specific price; falls back to Product.price. */
+  /** Optional variant-specific listed price; falls back to Product.price. */
   price: Kobo | null;
 }
 
@@ -124,8 +147,15 @@ export interface Product {
   styles: StyleTag[];
   material: string;
   careInstructions: string;
-  /** Base price in kobo, VAT exclusive. */
+  /**
+   * Listed price in kobo — what the shopper sees: clothingPrice + deliveryCost (D-011).
+   * VAT is added on top at checkout (D-054).
+   */
   price: Kobo;
+  /** Clothing part of the listed price. Stored separately from delivery. */
+  clothingPrice: Kobo;
+  /** Delivery part of the listed price, per item. */
+  deliveryCost: Kobo;
   /** Up to 5 images. */
   images: ProductImage[];
   variants: ProductVariant[];
@@ -250,6 +280,8 @@ export interface Address {
   phone: string;
   line1: string;
   line2?: string;
+  /** Delivery area the brand must cover (checkout is blocked otherwise). */
+  area: LagosArea;
   city: string;
   state: string;
 }
@@ -263,7 +295,10 @@ export interface OrderLine {
   tone: string;
   variantId: string;
   variantLabel: string;
+  /** Listed price per item at the time of sale (clothing + delivery). */
   unitPrice: Kobo;
+  clothingPrice: Kobo;
+  deliveryCost: Kobo;
   quantity: number;
 }
 
@@ -283,15 +318,25 @@ export interface SellerOrder {
   brandSlug: string;
   status: SellerOrderStatus;
   lines: OrderLine[];
-  itemsSubtotal: Kobo;
-  shippingFee: Kobo;
+  /** Σ listed price × quantity (clothing + delivery). */
+  listedSubtotal: Kobo;
+  /** Delivery cost included in listedSubtotal. */
+  deliveryIncluded: Kobo;
+  /** Referral discount (0 until referral links ship). */
+  discount: Kobo;
+  /** listedSubtotal − discount. Commission is charged on this. */
+  buyerPays: Kobo;
+  /** VAT on buyerPays, added at checkout (D-054). */
   vat: Kobo;
+  /** buyerPays + vat — what the buyer is charged for this brand's part. */
   total: Kobo;
   /** Commission snapshot at time of order — never recalculated. */
   commissionRate: number;
   commission: Kobo;
-  /** itemsSubtotal − commission + shippingFee */
-  sellerEarnings: Kobo;
+  /** buyerPays − commission */
+  brandGets: Kobo;
+  /** When the buyer confirmed receipt. Money is released only after this (D-023). */
+  receivedAt: ISODate | null;
   history: StatusEvent[];
 }
 
@@ -342,12 +387,24 @@ export interface SellerBalance {
   pending: Kobo;
   available: Kobo;
   paidOut: Kobo;
-  payoutThreshold: Kobo;
 }
 
 // ---------------------------------------------------------------------------
 // Social, notifications, moderation, seller applications
 // ---------------------------------------------------------------------------
+
+/** A brand's photo post (D-005). Only brands post (D-048); each post links to a product. */
+export interface BrandPost {
+  id: string;
+  brandId: string;
+  productId: string;
+  caption: string;
+  /** Photo URL. Null in mock data — the UI shows the product art instead. */
+  imageUrl: string | null;
+  likes: number;
+  comments: number;
+  createdAt: ISODate;
+}
 
 export interface Repost {
   id: string;
@@ -394,7 +451,10 @@ export interface SellerApplication {
   contactName: string;
   email: string;
   phone: string;
+  /** Where the brand is based (area in Lagos). */
   city: string;
+  /** Lagos areas the brand says it delivers to. */
+  deliveryAreas: LagosArea[];
   instagram: string;
   description: string;
   styles: StyleTag[];
@@ -403,10 +463,12 @@ export interface SellerApplication {
 }
 
 export interface PlatformSettings {
-  /** Default commission for new sellers, e.g. 0.1 = 10%. Placeholder until decided. */
+  /** Commission on what the buyer pays, e.g. 0.1 = 10%. Leading option, not final (D-022). */
   defaultCommissionRate: number;
-  payoutThreshold: Kobo;
+  /** VAT added at checkout, e.g. 0.075 = 7.5% (D-054). */
   vatRate: number;
+  /** Highest discount a brand may set on a referral link, e.g. 0.1 = 10%. */
+  maxReferralDiscount: number;
 }
 
 // ---------------------------------------------------------------------------

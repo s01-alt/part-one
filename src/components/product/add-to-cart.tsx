@@ -13,10 +13,10 @@ const LOW_STOCK = 3;
 
 export function AddToCart({
   product,
-  shippingFee,
+  deliveryAreas,
 }: {
   product: ProductWithBrand;
-  shippingFee: Brand["shippingFee"];
+  deliveryAreas: Brand["deliveryAreas"];
 }) {
   const add = useCart((s) => s.add);
   const colors = useMemo(
@@ -48,10 +48,12 @@ export function AddToCart({
         brandId: product.brand.id,
         brandSlug: product.brand.slug,
         brandName: product.brand.name,
-        brandShippingFee: shippingFee,
+        brandDeliveryAreas: deliveryAreas,
         size: variant.size,
         colorName: variant.color.name,
         unitPrice: price,
+        clothingPrice: price - product.deliveryCost,
+        deliveryCost: product.deliveryCost,
         maxStock: variant.stock,
       },
       qty,
@@ -173,7 +175,7 @@ export function AddToCart({
         </Link>
       )}
       <p className="text-xs text-muted-foreground">
-        VAT (7.5%) and {product.brand.name}&apos;s delivery fee of {formatNaira(shippingFee)} are added at checkout.
+        Price includes delivery in Lagos ({formatNaira(product.deliveryCost)} of it is delivery). VAT (7.5%) is added at checkout.
       </p>
     </div>
   );

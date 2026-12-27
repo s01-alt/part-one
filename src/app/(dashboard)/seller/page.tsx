@@ -24,7 +24,7 @@ export default async function SellerOverviewPage() {
   ]);
 
   const counted = orders.filter((o) => o.status !== "cancelled" && o.status !== "refunded");
-  const revenue = counted.reduce((n, o) => n + o.itemsSubtotal, 0);
+  const revenue = counted.reduce((n, o) => n + o.buyerPays, 0);
   const toShip = orders.filter((o) => o.status === "paid" || o.status === "processing");
   const lowStock = products.filter((p) => p.status === "active" && totalStock(p) <= 5);
 

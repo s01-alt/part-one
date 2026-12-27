@@ -1,4 +1,5 @@
 import { formatNaira } from "@/lib/format";
+import { priceSellerOrder } from "@/lib/money";
 import { brands } from "@/lib/mock/brands";
 import { products } from "@/lib/mock/products";
 import type {
@@ -23,9 +24,9 @@ import type {
  */
 
 export const platformSettings: PlatformSettings = {
-  defaultCommissionRate: 0.1, // placeholder — commission % is TBD in the PRD
-  payoutThreshold: 5_000_000, // ₦50,000
-  vatRate: 0.075,
+  defaultCommissionRate: 0.1, // leading option, not final (D-022)
+  vatRate: 0.075, // added at checkout (D-054)
+  maxReferralDiscount: 0.1,
 };
 
 export const users: User[] = [
@@ -43,8 +44,8 @@ export const users: User[] = [
 // ---------------------------------------------------------------------------
 
 const customers = [
-  { id: "usr_customer", name: "Adaeze Okafor", address: { fullName: "Adaeze Okafor", phone: "+234 801 000 0001", line1: "12 Admiralty Way", city: "Lekki", state: "Lagos" } },
-  { id: "usr_tobi", name: "Tobi Adeyemi", address: { fullName: "Tobi Adeyemi", phone: "+234 802 000 0002", line1: "4 Aminu Kano Crescent", city: "Wuse II", state: "FCT" } },
+  { id: "usr_customer", name: "Adaeze Okafor", address: { fullName: "Adaeze Okafor", phone: "+234 801 000 0001", line1: "12 Admiralty Way", area: "Lekki" as const, city: "Lekki Phase 1", state: "Lagos" } },
+  { id: "usr_tobi", name: "Tobi Adeyemi", address: { fullName: "Tobi Adeyemi", phone: "+234 802 000 0002", line1: "4 Herbert Macaulay Way", area: "Yaba" as const, city: "Yaba", state: "Lagos" } },
 ];
 
 const STATUS_FLOW: SellerOrderStatus[] = ["paid", "processing", "shipped", "delivered"];
@@ -57,7 +58,7 @@ function history(final: SellerOrderStatus, start: string): StatusEvent[] {
     return [
       ...STATUS_FLOW.map((s, i) => ({ status: s, at: at(i * 30) })),
       { status: "returned", at: at(130) },
-      ...(final === "refunded" ? [{ status: "refunded" as const, at: at(140), note: "Item price + VAT refunded" }] : []),
+      ...(final === "refunded" ? [{ status: "refunded" as const, at: at(140), note: "Refunded (refund rules still open: D-018, D-019)" }] : []),
     ];
   }
   const idx = STATUS_FLOW.indexOf(final);
@@ -68,12 +69,12 @@ interface OrderSpec {
   number: string;
   customer: 0 | 1;
   createdAt: string;
-  parts: { brandId: string; status: SellerOrderStatus; items: { slug: string; qty: number; v?: number }[] }[];
+  parts: { brandId: string; status: SellerOrderStatus; received?: boolean; items: { slug: string; qty: number; v?: number }[] }[];
 }
 
 const specs: OrderSpec[] = [
   { number: "1001", customer: 0, createdAt: "2026-11-02T14:10:00Z", parts: [
-    { brandId: "brd_severe", status: "delivered", items: [{ slug: "conductor-heavyweight-tee", qty: 2 }, { slug: "conductor-cap", qty: 1 }] },
+    { brandId: "brd_severe", status: "delivered", received: true, items: [{ slug: "conductor-heavyweight-tee", qty: 2 }, { slug: "conductor-cap", qty: 1 }] },
     { brandId: "brd_motherlan", status: "delivered", items: [{ slug: "poster-boy-tee", qty: 1 }] },
   ] },
   { number: "1007", customer: 0, createdAt: "2026-11-19T09:25:00Z", parts: [
@@ -86,7 +87,7 @@ const specs: OrderSpec[] = [
   ] },
   { number: "1005", customer: 1, createdAt: "2026-11-14T11:05:00Z", parts: [
     { brandId: "brd_severe", status: "refunded", items: [{ slug: "conductor-heavyweight-tee", qty: 1, v: 3 }] },
-    { brandId: "brd_orange", status: "delivered", items: [{ slug: "monogram-heavy-tee", qty: 1 }] },
+    { brandId: "brd_orange", status: "delivered", received: true, items: [{ slug: "monogram-heavy-tee", qty: 1 }] },
   ] },
   { number: "1006", customer: 0, createdAt: "2026-11-17T08:00:00Z", parts: [
     { brandId: "brd_wnc", status: "cancelled", items: [{ slug: "throttle-joggers", qty: 1 }] },
@@ -113,12 +114,16 @@ function buildOrder(spec: OrderSpec): MarketplaceOrder {
         variantId: v.id,
         variantLabel: `${v.color.name} / ${v.size}`,
         unitPrice: v.price ?? p.price,
+        clothingPrice: (v.price ?? p.price) - p.deliveryCost,
+        deliveryCost: p.deliveryCost,
         quantity: it.qty,
       };
     });
-    const itemsSubtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
-    const vat = Math.round(itemsSubtotal * platformSettings.vatRate);
-    const commission = Math.round(itemsSubtotal * platformSettings.defaultCommissionRate);
+    const money = priceSellerOrder(lines, {
+      commissionRate: platformSettings.defaultCommissionRate,
+      vatRate: platformSettings.vatRate,
+    });
+    const events = history(part.status, spec.createdAt);
     return {
       id: `so_${spec.number}_${String.fromCharCode(65 + i)}`,
       number: `${spec.number}-${String.fromCharCode(65 + i)}`,
@@ -128,14 +133,9 @@ function buildOrder(spec: OrderSpec): MarketplaceOrder {
       brandSlug: brand.slug,
       status: part.status,
       lines,
-      itemsSubtotal,
-      shippingFee: brand.shippingFee,
-      vat,
-      total: itemsSubtotal + brand.shippingFee + vat,
-      commissionRate: platformSettings.defaultCommissionRate,
-      commission,
-      sellerEarnings: itemsSubtotal - commission + brand.shippingFee,
-      history: history(part.status, spec.createdAt),
+      ...money,
+      receivedAt: part.received ? new Date(Date.parse(events.at(-1)!.at) + 86_400_000).toISOString() : null,
+      history: events,
     };
   });
   const anyRefund = sellerOrders.some((s) => s.status === "refunded" || s.status === "cancelled");
@@ -163,21 +163,21 @@ export const ledger: LedgerEntry[] = orders
   .flatMap((o) => o.sellerOrders.map((so) => ({ so, at: o.createdAt })))
   .flatMap(({ so, at }): LedgerEntry[] => {
     if (so.status === "cancelled") return [];
-    const state = so.status === "delivered" ? "available" : so.status === "refunded" ? "settled" : "pending";
+    // Money is released only after the buyer confirms receipt (D-023).
+    const state = so.status === "refunded" ? "settled" : so.receivedAt ? "available" : "pending";
     const base = { brandId: so.brandId, sellerOrderNumber: so.number, createdAt: at };
     const entries: LedgerEntry[] = [
-      { ...base, id: `led_${so.id}_sale`, type: "sale", amount: so.itemsSubtotal, state, description: `Sale ${so.number}` },
-      { ...base, id: `led_${so.id}_com`, type: "commission", amount: -so.commission, state, description: `Commission ${(so.commissionRate * 100).toFixed(0)}%` },
-      { ...base, id: `led_${so.id}_ship`, type: "shipping", amount: so.shippingFee, state, description: "Delivery fee" },
+      { ...base, id: `led_${so.id}_sale`, type: "sale", amount: so.buyerPays, state, description: `Sale ${so.number} (incl. ${formatNaira(so.deliveryIncluded)} delivery)` },
+      { ...base, id: `led_${so.id}_com`, type: "commission", amount: -so.commission, state, description: `Commission ${(so.commissionRate * 100).toFixed(0)}% of what the buyer paid` },
     ];
     if (so.status === "refunded") {
       entries.push({
         ...base,
         id: `led_${so.id}_ref`,
         type: "refund",
-        amount: -(so.itemsSubtotal - so.commission),
+        amount: -so.brandGets,
         state: "settled",
-        description: "Refund to customer (items; commission reversed; delivery fee kept)",
+        description: "Refund to customer (commission reversed; final refund rules open: D-018, D-019)",
       });
     }
     return entries;
@@ -207,7 +207,7 @@ export const notificationsByUser: Record<string, Notification[]> = {
   usr_seller: [
     { id: "ntf_s1", type: "new_order", title: "New order 1008-A", body: "4 items · Tobi Adeyemi", href: "/seller/orders/so_1008_A", readAt: null, createdAt: "2026-11-23T16:31:00Z" },
     { id: "ntf_s2", type: "new_order", title: "New order 1007-C", body: "1 item · Adaeze Okafor", href: "/seller/orders/so_1007_C", readAt: null, createdAt: "2026-11-19T09:26:00Z" },
-    { id: "ntf_s3", type: "payout", title: "Payout sent", body: "₦61,200 sent to GTBank ••••4321.", href: "/seller/payouts", readAt: "2026-10-30T13:00:00Z", createdAt: "2026-10-30T12:00:00Z" },
+    { id: "ntf_s3", type: "payout", title: "Payout sent", body: "₦61,200 paid to GTBank ••••4321 by Part One.", href: "/seller/payouts", readAt: "2026-10-30T13:00:00Z", createdAt: "2026-10-30T12:00:00Z" },
   ],
 };
 
@@ -262,8 +262,8 @@ export const reports: Report[] = [
 ];
 
 export const sellerApplications: SellerApplication[] = [
-  { id: "app_1", brandName: "Surulere Sound System", contactName: "Femi Ajayi", email: "femi@sss.example", phone: "+234 803 000 1111", city: "Lagos", instagram: "surulere.sound", description: "Music-inspired graphic tees and bucket hats.", styles: ["graphic", "vintage"], status: "pending", submittedAt: "2026-11-24T09:00:00Z" },
-  { id: "app_2", brandName: "Kano Indigo", contactName: "Hauwa Bello", email: "hauwa@kanoindigo.example", phone: "+234 805 000 2222", city: "Kano", instagram: "kanoindigo", description: "Hand-dyed indigo denim and workwear from Kofar Mata dye pits.", styles: ["utility", "luxury"], status: "under_review", submittedAt: "2026-11-21T09:00:00Z" },
-  { id: "app_3", brandName: "Benin Bronze Athletic", contactName: "Osaro Igbinedion", email: "osaro@bba.example", phone: "+234 806 000 3333", city: "Benin City", instagram: "beninbronze.ath", description: "Athleisure sets with bronze-cast hardware.", styles: ["athleisure"], status: "pending", submittedAt: "2026-11-20T09:00:00Z" },
-  { id: "app_4", brandName: "Copy Kings", contactName: "Anon", email: "sales@copykings.example", phone: "+234 807 000 4444", city: "Lagos", instagram: "copykings", description: "Designer inspired pieces.", styles: ["luxury"], status: "rejected", submittedAt: "2026-11-12T09:00:00Z" },
+  { id: "app_1", brandName: "Surulere Sound System", contactName: "Femi Ajayi", email: "femi@sss.example", phone: "+234 803 000 1111", city: "Lagos", deliveryAreas: ["Surulere", "Yaba", "Ikeja"], instagram: "surulere.sound", description: "Music-inspired graphic tees and bucket hats.", styles: ["graphic", "vintage"], status: "pending", submittedAt: "2026-11-24T09:00:00Z" },
+  { id: "app_2", brandName: "Kano Indigo", contactName: "Hauwa Bello", email: "hauwa@kanoindigo.example", phone: "+234 805 000 2222", city: "Ikoyi, Lagos", deliveryAreas: ["Ikoyi", "Victoria Island"], instagram: "kanoindigo", description: "Hand-dyed indigo denim and workwear from Kofar Mata dye pits.", styles: ["utility", "luxury"], status: "under_review", submittedAt: "2026-11-21T09:00:00Z" },
+  { id: "app_3", brandName: "Benin Bronze Athletic", contactName: "Osaro Igbinedion", email: "osaro@bba.example", phone: "+234 806 000 3333", city: "Lekki, Lagos", deliveryAreas: ["Lekki", "Ajah"], instagram: "beninbronze.ath", description: "Athleisure sets with bronze-cast hardware.", styles: ["athleisure"], status: "pending", submittedAt: "2026-11-20T09:00:00Z" },
+  { id: "app_4", brandName: "Copy Kings", contactName: "Anon", email: "sales@copykings.example", phone: "+234 807 000 4444", city: "Lagos", deliveryAreas: ["Ikeja"], instagram: "copykings", description: "Designer inspired pieces.", styles: ["luxury"], status: "rejected", submittedAt: "2026-11-12T09:00:00Z" },
 ];

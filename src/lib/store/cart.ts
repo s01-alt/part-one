@@ -13,8 +13,9 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { VAT_RATE } from "@/lib/format";
-import type { Kobo, ProductType } from "@/lib/types";
+import { VAT_RATE, COMMISSION_RATE } from "@/lib/format";
+import { priceSellerOrder, type SellerOrderMoney } from "@/lib/money";
+import type { Kobo, LagosArea, ProductType } from "@/lib/types";
 
 export interface CartLine {
   variantId: string;
@@ -25,10 +26,14 @@ export interface CartLine {
   brandId: string;
   brandSlug: string;
   brandName: string;
-  brandShippingFee: Kobo;
+  /** Areas the brand delivers to (snapshot; checkout re-checks). */
+  brandDeliveryAreas: LagosArea[];
   size: string;
   colorName: string;
+  /** Listed price per item: clothing + delivery. */
   unitPrice: Kobo;
+  clothingPrice: Kobo;
+  deliveryCost: Kobo;
   maxStock: number;
   quantity: number;
 }
@@ -73,7 +78,7 @@ export const useCart = create<CartState>()(
       clear: () => set({ lines: [] }),
     }),
     {
-      name: "partone-cart-v1",
+      name: "partone-cart-v2", // v2: delivery included in the price
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
     },
@@ -99,58 +104,48 @@ export function useCartCount(): number {
 // Totals — mirrors how the backend will split one checkout into seller orders.
 // ---------------------------------------------------------------------------
 
-export interface SellerGroup {
+export interface SellerGroup extends SellerOrderMoney {
   brandId: string;
   brandSlug: string;
   brandName: string;
+  brandDeliveryAreas: LagosArea[];
   lines: CartLine[];
-  itemsSubtotal: Kobo;
-  shippingFee: Kobo;
-  vat: Kobo;
-  total: Kobo;
 }
 
 export interface CartTotals {
   groups: SellerGroup[];
-  itemsSubtotal: Kobo;
-  shipping: Kobo;
+  /** Σ listed prices (delivery included) minus discounts. */
+  buyerPays: Kobo;
   vat: Kobo;
   total: Kobo;
 }
 
 /**
- * Groups lines by seller. Each group becomes one Seller Order at checkout.
- * VAT: 7.5% added on items only (pending confirmation — docs/decisions.md D-011).
+ * Groups lines by brand. Each group becomes one seller order at checkout and is
+ * priced with the shared money rules (lib/money.ts). Display only: the backend
+ * re-prices at checkout.
  */
 export function computeTotals(lines: CartLine[]): CartTotals {
-  const map = new Map<string, SellerGroup>();
-  for (const l of lines) {
-    let g = map.get(l.brandId);
-    if (!g) {
-      g = {
-        brandId: l.brandId,
-        brandSlug: l.brandSlug,
-        brandName: l.brandName,
-        lines: [],
-        itemsSubtotal: 0,
-        shippingFee: l.brandShippingFee,
-        vat: 0,
-        total: 0,
-      };
-      map.set(l.brandId, g);
-    }
-    g.lines.push(l);
-    g.itemsSubtotal += l.unitPrice * l.quantity;
-  }
-  const groups = [...map.values()].map((g) => {
-    const vat = Math.round(g.itemsSubtotal * VAT_RATE);
-    return { ...g, vat, total: g.itemsSubtotal + g.shippingFee + vat };
-  });
+  const map = new Map<string, CartLine[]>();
+  for (const l of lines) map.set(l.brandId, [...(map.get(l.brandId) ?? []), l]);
+  const groups: SellerGroup[] = [...map.values()].map((ls) => ({
+    brandId: ls[0].brandId,
+    brandSlug: ls[0].brandSlug,
+    brandName: ls[0].brandName,
+    brandDeliveryAreas: ls[0].brandDeliveryAreas,
+    lines: ls,
+    ...priceSellerOrder(ls, { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE }),
+  }));
   return {
     groups,
-    itemsSubtotal: groups.reduce((n, g) => n + g.itemsSubtotal, 0),
-    shipping: groups.reduce((n, g) => n + g.shippingFee, 0),
+    buyerPays: groups.reduce((n, g) => n + g.buyerPays, 0),
     vat: groups.reduce((n, g) => n + g.vat, 0),
     total: groups.reduce((n, g) => n + g.total, 0),
   };
+}
+
+/** Brands in the cart that don't deliver to the chosen area. */
+export function brandsNotDeliveringTo(groups: SellerGroup[], area: LagosArea | null): SellerGroup[] {
+  if (!area) return [];
+  return groups.filter((g) => !g.brandDeliveryAreas.includes(area));
 }

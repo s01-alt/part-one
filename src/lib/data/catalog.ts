@@ -8,8 +8,11 @@
  */
 import { brands, collections } from "@/lib/mock/brands";
 import { comments, products, reviews } from "@/lib/mock/products";
+import { posts } from "@/lib/mock/posts";
+import { popularityScore } from "@/lib/data/popularity";
 import type {
   Brand,
+  BrandPost,
   CatalogFacets,
   Collection,
   Color,
@@ -129,6 +132,32 @@ export async function listProducts(query: ProductQuery = {}): Promise<Paginated<
 export async function listNewDrops(limit = 8): Promise<ProductWithBrand[]> {
   const res = await listProducts({ sort: "newest", pageSize: limit });
   return res.items;
+}
+
+/**
+ * GET /v1/products/trending — listed products ranked by popularity (D-051).
+ * Today this is the all-time score; it becomes the time-decayed trending score
+ * once real engagement events exist (docs/recommendations.md §3).
+ */
+export async function listTrendingProducts(limit = 8): Promise<ProductWithBrand[]> {
+  return products
+    .filter(isListed)
+    .map((p) => ({ p, score: popularityScore(p) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ p }) => withBrand(p));
+}
+
+/** GET /v1/posts — brand photo posts, newest first. Only posts whose product is listed. */
+export async function listBrandPosts(limit = 12): Promise<(BrandPost & { product: ProductWithBrand })[]> {
+  return posts
+    .map((post) => {
+      const p = products.find((x) => x.id === post.productId);
+      return p && isListed(p) ? { ...post, product: withBrand(p) } : null;
+    })
+    .filter((x): x is BrandPost & { product: ProductWithBrand } => x !== null)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
 }
 
 /** GET /v1/products/:slug — returns inactive/out-of-stock products too, so links never 404. */
