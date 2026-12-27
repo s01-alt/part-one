@@ -39,7 +39,20 @@ exactly the training signals:
 Also store `anonymous_id` for signed-out browsing and merge on sign-in.
 Keep raw events at least 12 months (mention in privacy policy retention).
 
-## 3. Phased plan
+## 3. Where we are (2026-12-26)
+
+- **Built:** `src/lib/data/popularity.ts` — all-time popularity score (engagement weights
+  from §2 + units sold ×8) used to rank the community feed (D-051).
+- **Next — trending (phase 1):** same weights, but over recent events with time decay
+  (e.g. half-life 72h) so new hits rise and old ones fade. Needs the `analytics_events`
+  table and real like/save/repost/order data, so it waits for the backend. Plan: an hourly
+  job writes `product_scores(surface='trending')`; the feed, a home "Trending" rail and
+  the shop "Popular" sort read from it. Swap point: `popularityScore` → `trendingScore`.
+- **Later — recommendation engine (phases 2–3):** co-occurrence ("bought/saved together")
+  for `listRelatedProducts`, then personal style/brand affinity, then embeddings. Each
+  surface keeps one data function, so pages don't change.
+
+## 4. Phased plan
 
 | Phase | When | Method | Infra |
 |---|---|---|---|
@@ -60,14 +73,14 @@ recommendation_impressions (id, user_id, surface, product_id, position, model_ve
 `recommendation_impressions` + click/cart events = evaluation data (CTR, add-to-cart
 rate per model version). Every recommendation response returns a `model_version`.
 
-## 4. Guard rails
+## 5. Guard rails
 
 - Only **listed** products are ever recommended (approved brand, active, in stock).
 - Cap any single brand's share of a rail (e.g. ≤ 30%) so small brands get seen.
 - Cold start: new products get a decaying "new drop" boost.
 - No sensitive inference; affinities are style/brand/type only. Users can clear history (NDPA).
 
-## 5. v2 — TikTok-style content (D-002, D-005)
+## 6. v2 — TikTok-style content (D-002, D-005)
 
 v2 adds short videos/posts **by brands only** that tag products (D-048). Customers never
 post content: they like, save, repost, share and comment. There is no creator or
