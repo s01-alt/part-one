@@ -81,6 +81,16 @@ The end-to-end tests (`e2e/`) wipe and re-seed the **`partone_test`** database, 
 | 9 | Referral link 10% on ₦25,000 (VAT 0): buyer pays ₦22,500, commission ₦2,250, brand gets ₦20,250; purchases count, clicks don't |
 | 10 | Another brand or buyer can't see an order; forged or underpaid webhooks and the redirect alone don't mark paid; unpaid orders are hidden from brands |
 
+## Check outside services
+
+After adding keys to `.env`, run:
+
+```bash
+npm run check:services
+```
+
+It checks the database, Google, Resend, Paystack (test key only), the photo bucket (uploads one tiny test image) and the WhatsApp number. It prints pass/fail, never the keys. Nothing is charged and no email is sent.
+
 ## Production checklist (short)
 
 - A hosted Postgres (Supabase). Run `npx prisma migrate deploy` against it. The migration turns on row-level security with no policies, so only the server's database user can read tables.
