@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { mockSignIn } from "@/lib/auth/actions";
 import { demoLoginEnabled, safeNext } from "@/lib/auth/config";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/permissions";
-import { users } from "@/lib/mock/accounts";
+import { DEMO_USER_IDS } from "@/lib/auth/demo";
+import { isGoogleConfigured } from "@/lib/auth/google";
+import { EmailCodeForm } from "@/components/auth/email-code-form";
+import { db } from "@/lib/db/client";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -57,6 +60,12 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
   const next = safeNext(params.next, "");
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
   const googleHref = `/api/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+  const demoUsers = demoLoginEnabled()
+    ? await db()
+        .user.findMany({ where: { id: { in: DEMO_USER_IDS }, status: "active" }, include: { sellerBrand: { select: { name: true } } } })
+        .then((rows) => DEMO_USER_IDS.map((id) => rows.find((r) => r.id === id)).filter((u) => u != null))
+        .catch(() => [])
+    : [];
 
   return (
     <>
@@ -66,12 +75,16 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
         </p>
       )}
 
-      <a
-        href={googleHref}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-sm bg-card font-semibold shadow-sm ring-1 ring-black/5 hover:ring-foreground/40"
-      >
-        <GoogleIcon /> Continue with Google
-      </a>
+      {isGoogleConfigured() && (
+        <a
+          href={googleHref}
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-sm bg-card font-semibold shadow-sm ring-1 ring-black/5 hover:ring-foreground/40"
+        >
+          <GoogleIcon /> Continue with Google
+        </a>
+      )}
+
+      <EmailCodeForm next={next} />
 
       {demoLoginEnabled() && (
         <section className="rounded-sm border border-dashed bg-muted p-4" aria-labelledby="demo-heading">
@@ -79,12 +92,10 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
             Demo accounts
           </h2>
           <p className="mb-3 text-xs text-muted-foreground">
-            Preview each role with mock data. Turned off when ALLOW_DEMO_LOGIN isn&apos;t set.
+            Preview each role with the seeded data. Turned off when ALLOW_DEMO_LOGIN isn&apos;t set.
           </p>
           <ul className="flex flex-col gap-2">
-            {users
-              .filter((u) => u.status === "active" && u.id !== "usr_tobi")
-              .map((u) => (
+            {demoUsers.map((u) => (
                 <li key={u.id}>
                   <form action={mockSignIn}>
                     <input type="hidden" name="userId" value={u.id} />
@@ -95,7 +106,7 @@ async function LoginOptions({ searchParams }: { searchParams: PageProps<"/login"
                     >
                       <span className="font-medium">{u.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole]}` : u.sellerBrandId ? "Seller · Severe Nature" : "Customer"}
+                        {u.adminRole ? `Admin · ${ADMIN_ROLE_LABELS[u.adminRole as keyof typeof ADMIN_ROLE_LABELS]}` : u.sellerBrand ? `Seller · ${u.sellerBrand.name}` : "Customer"}
                       </span>
                     </button>
                   </form>

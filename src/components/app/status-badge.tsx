@@ -1,7 +1,7 @@
 import type { PaymentStatus, Report, SellerOrderStatus, SellerStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type AnyStatus = SellerOrderStatus | SellerStatus | PaymentStatus | Report["status"] | "active" | "inactive" | "queued" | "paid_out" | "processing" | "failed" | "suspended";
+type AnyStatus = SellerOrderStatus | SellerStatus | PaymentStatus | Report["status"] | "active" | "inactive" | "queued" | "paid_out" | "processing" | "failed" | "suspended" | "pending_payment" | "removed" | "verified";
 
 const LABELS: Record<string, string> = {
   paid: "Paid",
@@ -25,6 +25,9 @@ const LABELS: Record<string, string> = {
   active: "Active",
   inactive: "Inactive",
   queued: "Queued",
+  pending_payment: "Awaiting payment",
+  removed: "Removed",
+  verified: "Verified",
 };
 
 const TONE: Record<string, string> = {
@@ -49,6 +52,9 @@ const TONE: Record<string, string> = {
   rejected: "bg-red-100 text-red-900",
   suspended: "bg-red-100 text-red-900",
   failed: "bg-red-100 text-red-900",
+  pending_payment: "bg-amber-100 text-amber-900",
+  removed: "bg-red-100 text-red-900",
+  verified: "bg-emerald-100 text-emerald-900",
 };
 
 export function StatusBadge({ status, className }: { status: AnyStatus; className?: string }) {

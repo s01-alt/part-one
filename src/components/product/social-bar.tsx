@@ -1,34 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Bookmark, Heart, MessageCircle, Repeat2, Share2 } from "lucide-react";
 import { formatCount } from "@/lib/format";
-import { useEngagement } from "@/lib/store/engagement";
+import { shareProductAction, toggleProductAction } from "@/lib/social/actions";
 import type { SocialCounts } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export interface ViewerState {
+  liked: boolean;
+  saved: boolean;
+  reposted: boolean;
+}
+
 /**
- * Like / save / repost / share actions.
- *
- * MOCK: likes/saves/reposts persist in this browser only (lib/store/engagement.ts). With the backend:
- *  - like/save/repost → PUT|DELETE /v1/products/:id/{like|save|repost}
- *    (optimistic update via TanStack Query; a 401 response sends the user to /login)
- *  - share → POST /v1/products/:id/shares { channel } for analytics, then the native share sheet
+ * Like / save / repost / share. State lives on the server; `viewer` is null
+ * when signed out, and tapping an action then goes to sign-in.
  */
 export function SocialBar({
   productId,
   counts,
   productName,
+  viewer,
 }: {
   productId: string;
   counts: SocialCounts;
   productName: string;
+  viewer: ViewerState | null;
 }) {
-  const liked = useEngagement((s) => s.liked.includes(productId));
-  const saved = useEngagement((s) => s.saved.includes(productId));
-  const reposted = useEngagement((s) => s.reposted.includes(productId));
-  const toggle = useEngagement((s) => s.toggle);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [state, setState] = useState<ViewerState>(viewer ?? { liked: false, saved: false, reposted: false });
+  const [live, setLive] = useState({ likes: counts.likes, saves: counts.saves, reposts: counts.reposts, shares: counts.shares });
   const [copied, setCopied] = useState(false);
+  const [, startTransition] = useTransition();
+
+  function toggle(kind: "like" | "save" | "repost") {
+    if (!viewer) {
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    const field = kind === "like" ? "liked" : kind === "save" ? "saved" : "reposted";
+    const countKey = kind === "like" ? "likes" : kind === "save" ? "saves" : "reposts";
+    const wasOn = state[field];
+    setState((s) => ({ ...s, [field]: !wasOn }));
+    setLive((c) => ({ ...c, [countKey]: c[countKey] + (wasOn ? -1 : 1) }));
+    startTransition(async () => {
+      const res = await toggleProductAction(kind, productId);
+      if (res.ok) {
+        setState((s) => ({ ...s, [field]: res.on }));
+        setLive((c) => ({ ...c, [countKey]: res.count }));
+      } else {
+        setState((s) => ({ ...s, [field]: wasOn }));
+        setLive((c) => ({ ...c, [countKey]: c[countKey] + (wasOn ? 1 : -1) }));
+      }
+    });
+  }
 
   async function share() {
     const url = window.location.href;
@@ -40,26 +68,28 @@ export function SocialBar({
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }
+      setLive((c) => ({ ...c, shares: c.shares + 1 }));
+      void shareProductAction(productId);
     } catch {
       // user cancelled the share sheet
     }
   }
 
   const items = [
-    { label: liked ? "Liked" : "Like", icon: Heart, on: liked, count: counts.likes + (liked ? 1 : 0), onClick: () => toggle("liked", productId) },
-    { label: saved ? "Saved" : "Save", icon: Bookmark, on: saved, count: counts.saves + (saved ? 1 : 0), onClick: () => toggle("saved", productId) },
-    { label: reposted ? "Reposted" : "Repost", icon: Repeat2, on: reposted, count: counts.reposts + (reposted ? 1 : 0), onClick: () => toggle("reposted", productId) },
-    { label: copied ? "Link copied" : "Share", icon: Share2, on: false, count: counts.shares, onClick: share },
+    { key: "like", label: state.liked ? "Liked" : "Like", icon: Heart, on: state.liked, count: live.likes, onClick: () => toggle("like") },
+    { key: "save", label: state.saved ? "Saved" : "Save", icon: Bookmark, on: state.saved, count: live.saves, onClick: () => toggle("save") },
+    { key: "repost", label: state.reposted ? "Reposted" : "Repost", icon: Repeat2, on: state.reposted, count: live.reposts, onClick: () => toggle("repost") },
+    { key: "share", label: copied ? "Link copied" : "Share", icon: Share2, on: false, count: live.shares, onClick: share },
   ];
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {items.map(({ label, icon: Icon, on, count, onClick }) => (
+      {items.map(({ key, label, icon: Icon, on, count, onClick }) => (
         <button
-          key={label}
+          key={key}
           type="button"
           onClick={onClick}
-          aria-pressed={label === "Share" || label === "Link copied" ? undefined : on}
+          aria-pressed={key === "share" ? undefined : on}
           className={cn(
             "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors hover:border-foreground",
             on && "border-foreground bg-foreground text-background",
@@ -70,10 +100,7 @@ export function SocialBar({
           <span className={cn("text-xs", on ? "text-background/70" : "text-muted-foreground")}>{formatCount(count)}</span>
         </button>
       ))}
-      <a
-        href="#comments"
-        className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm hover:border-foreground"
-      >
+      <a href="#comments" className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm hover:border-foreground">
         <MessageCircle className="size-4" aria-hidden />
         Comments <span className="text-xs text-muted-foreground">{formatCount(counts.comments)}</span>
       </a>

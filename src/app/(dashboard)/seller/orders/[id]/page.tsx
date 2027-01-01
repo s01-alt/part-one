@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Panel, PageHeader } from "@/components/app/page-parts";
 import { ProductArt } from "@/components/product/product-art";
-import { LiveStatusTimeline, OrderStatusControl, OrderStatusProvider } from "@/components/seller/order-status-control";
+import { StatusTimeline } from "@/components/account/status-timeline";
+import { OrderStatusControl } from "@/components/seller/order-status-control";
 import { requireSeller } from "@/lib/auth/session";
 import { getSellerOrder } from "@/lib/data/account";
 import { formatDate, formatNaira } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/seller/orders/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: `Order #${id.replace("so_", "").replace("_", "-")}` };
+  return { title: `Order ${id.slice(-6)}` };
 }
 
 export default async function SellerOrderPage({ params }: PageProps<"/seller/orders/[id]">) {
@@ -22,11 +23,10 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
   return (
     <>
       <PageHeader title={`Order #${order.number}`} description={`Placed ${formatDate(order.createdAt)}`} />
-      <OrderStatusProvider history={order.history}>
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-6">
           <Panel title="Progress">
-            <LiveStatusTimeline />
+            <StatusTimeline history={order.history} />
           </Panel>
           <Panel title="Items to pack">
             <ul className="flex flex-col gap-3">
@@ -67,7 +67,7 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
         </div>
         <div className="flex flex-col gap-6">
           <Panel title="Update status">
-            <OrderStatusControl />
+            <OrderStatusControl sellerOrderId={order.id} status={order.status} received={Boolean(order.receivedAt)} />
           </Panel>
           <Panel title="Ship to">
             <p className="text-sm">
@@ -75,15 +75,21 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
               <br />
               {a.line1}
               <br />
+              {a.line2 && (
+                <>
+                  {a.line2}
+                  <br />
+                </>
+              )}
               {a.city}, {a.area}, {a.state}
               <br />
-              {a.phone}
+              <span data-testid="buyer-phone">{a.phone}</span>{" "}
+              <span className="text-xs text-muted-foreground">({order.phoneVerified ? "verified" : "not yet verified"})</span>
             </p>
             <p className="mt-3 text-xs text-muted-foreground">Use these details only to deliver this order.</p>
           </Panel>
         </div>
       </div>
-      </OrderStatusProvider>
     </>
   );
 }

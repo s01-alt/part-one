@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { BadgeCheck, Globe, MapPin, Star } from "lucide-react";
 import { FollowButton } from "@/components/brand/follow-button";
 import { ProductGrid } from "@/components/product/product-card";
-import { getBrand, listBrandCollections, listBrandProducts, listBrands } from "@/lib/data/catalog";
+import { PostCard } from "@/components/feed/post-card";
+import { ReportButton } from "@/components/product/viewer-actions";
+import { getCurrentUser } from "@/lib/auth/session";
+import { isFollowing } from "@/lib/data/account";
+import { getBrand, listBrandCollections, listBrandProducts, listBrandSlugs, listPostsForBrand } from "@/lib/data/catalog";
 
 export async function generateStaticParams() {
-  return (await listBrands()).map((b) => ({ slug: b.slug }));
+  return (await listBrandSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/brands/[slug]">): Promise<Metadata> {
@@ -21,9 +26,10 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
   const brand = await getBrand((await params).slug);
   if (!brand) notFound();
 
-  const [products, collections] = await Promise.all([
+  const [products, collections, posts] = await Promise.all([
     listBrandProducts(brand.id),
     listBrandCollections(brand.id),
+    listPostsForBrand(brand.id, 6),
   ]);
 
   const socials = [
@@ -36,18 +42,28 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
   return (
     <div>
       {/* Banner */}
-      <div className="h-40 sm:h-56" style={{ backgroundColor: brand.tone }} aria-hidden />
+      <div className="relative h-40 overflow-hidden sm:h-56" style={{ backgroundColor: brand.tone }} aria-hidden>
+        {brand.bannerUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={brand.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+      </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="-mt-12 flex flex-col gap-6 border-b pb-8 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-4 md:flex-row md:items-end">
-            <span
-              className="flex size-24 items-center justify-center rounded-full border-4 border-background font-heading text-4xl uppercase"
-              style={{ backgroundColor: brand.tone }}
-              aria-hidden
-            >
-              {brand.name.slice(0, 1)}
-            </span>
+            {brand.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brand.logoUrl} alt="" className="size-24 rounded-full border-4 border-background object-cover" />
+            ) : (
+              <span
+                className="flex size-24 items-center justify-center rounded-full border-4 border-background font-heading text-4xl uppercase"
+                style={{ backgroundColor: brand.tone }}
+                aria-hidden
+              >
+                {brand.name.slice(0, 1)}
+              </span>
+            )}
             <div className="flex flex-col gap-1">
               <h1 className="flex items-center gap-2 font-heading text-4xl uppercase sm:text-5xl">
                 {brand.name}
@@ -65,7 +81,9 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
               </div>
             </div>
           </div>
-          <FollowButton followerCount={brand.followerCount} />
+          <Suspense fallback={<FollowButton brandId={brand.id} followerCount={brand.followerCount} following={null} />}>
+            <FollowSlot brandId={brand.id} followerCount={brand.followerCount} />
+          </Suspense>
         </div>
 
         <div className="grid gap-10 py-10 lg:grid-cols-[260px_1fr]">
@@ -99,9 +117,22 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
                 Delivers in Lagos to {brand.deliveryAreas.join(", ")}. Delivery is included in every price.
               </p>
             </div>
+            <Suspense fallback={null}>
+              <ReportBrandSlot brandId={brand.id} />
+            </Suspense>
           </aside>
 
           <div className="flex flex-col gap-12">
+            {posts.length > 0 && (
+              <section>
+                <h2 className="mb-5 font-heading text-3xl uppercase">Posts</h2>
+                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {posts.map((post) => (
+                    <PostCard key={post.id} post={post} />
+                  ))}
+                </div>
+              </section>
+            )}
             {collections.map((c) => {
               const items = products.filter((p) => p.collectionIds.includes(c.id));
               if (!items.length) return null;
@@ -132,4 +163,17 @@ export default async function BrandPage({ params }: PageProps<"/brands/[slug]">)
       </div>
     </div>
   );
+}
+
+async function FollowSlot({ brandId, followerCount }: { brandId: string; followerCount: number }) {
+  const user = await getCurrentUser();
+  const following = user ? await isFollowing(user.id, brandId) : null;
+  return <FollowButton brandId={brandId} followerCount={followerCount} following={following} />;
+}
+
+/** Signed-in users (including other brands, for fakes) can report a brand. */
+async function ReportBrandSlot({ brandId }: { brandId: string }) {
+  const user = await getCurrentUser();
+  if (!user || user.sellerBrandId === brandId) return null;
+  return <ReportButton targetType="brand" targetId={brandId} label={user.sellerBrandId ? "Report this brand for fakes" : "Report this brand"} />;
 }

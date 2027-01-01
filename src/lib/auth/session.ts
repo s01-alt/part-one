@@ -11,10 +11,11 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { users } from "@/lib/mock/accounts";
+import { db } from "@/lib/db/client";
+import { DEMO_USER_IDS } from "@/lib/auth/demo";
 import { can, type Permission } from "@/lib/auth/permissions";
 import { MOCK_SESSION_COOKIE, SESSION_COOKIE, demoLoginEnabled } from "@/lib/auth/config";
-import { userForSessionToken } from "@/lib/auth/store";
+import { toUser, userForSessionToken } from "@/lib/auth/store";
 import type { User } from "@/lib/types";
 
 export { SESSION_COOKIE, MOCK_SESSION_COOKIE };
@@ -33,8 +34,14 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   }
   if (!demoLoginEnabled()) return null;
   const id = jar.get(MOCK_SESSION_COOKIE)?.value;
-  const user = id ? users.find((u) => u.id === id) : undefined;
-  return user && user.status === "active" ? user : null;
+  if (!id || !DEMO_USER_IDS.includes(id)) return null;
+  try {
+    const user = await db().user.findUnique({ where: { id } });
+    return user && user.status === "active" ? toUser(user) : null;
+  } catch (err) {
+    console.error("[auth] demo user lookup failed:", err);
+    return null;
+  }
 });
 
 export async function requireUser(next = "/account"): Promise<User> {

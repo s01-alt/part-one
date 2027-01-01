@@ -14,7 +14,7 @@ const SLIDE_AFTER_MS = 1000 * 60 * 60 * 24;
 const hashToken = (token: string) => createHash("sha256").update(token).digest();
 const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("base64url")}`;
 
-function founderEmails(): string[] {
+export function founderEmails(): string[] {
   return (process.env.FOUNDER_EMAILS ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
@@ -23,7 +23,7 @@ function founderEmails(): string[] {
 
 type DbUser = Awaited<ReturnType<ReturnType<typeof db>["user"]["findUniqueOrThrow"]>>;
 
-function toUser(u: DbUser): User {
+export function toUser(u: DbUser): User {
   return {
     id: u.id,
     name: u.name,
@@ -32,6 +32,8 @@ function toUser(u: DbUser): User {
     sellerBrandId: u.sellerBrandId,
     adminRole: (u.adminRole as AdminRole | null) ?? null,
     status: u.status === "suspended" ? "suspended" : "active",
+    phone: u.phone,
+    phoneVerified: Boolean(u.phoneVerifiedAt),
     createdAt: u.createdAt.toISOString(),
   };
 }

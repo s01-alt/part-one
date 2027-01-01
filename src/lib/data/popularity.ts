@@ -2,11 +2,9 @@
  * Product popularity — phase 0 of docs/recommendations.md (D-051).
  *
  * score = weighted engagement counts + weighted units sold.
- * Weights follow the signal table in docs/recommendations.md §2. Units sold
- * count only seller orders that were not cancelled or refunded. When the
- * backend exists this becomes a `product_scores` row recomputed by a job.
+ * Units sold count only paid seller orders that were not cancelled or refunded
+ * (computed in lib/data/catalog.ts from order_lines).
  */
-import { orders } from "@/lib/mock/accounts";
 import type { Product } from "@/lib/types";
 
 export const POPULARITY_WEIGHTS = {
@@ -18,16 +16,7 @@ export const POPULARITY_WEIGHTS = {
   unitsSold: 8,
 } as const;
 
-function unitsSold(productId: string): number {
-  return orders
-    .flatMap((o) => o.sellerOrders)
-    .filter((so) => so.status !== "cancelled" && so.status !== "refunded")
-    .flatMap((so) => so.lines)
-    .filter((l) => l.productId === productId)
-    .reduce((n, l) => n + l.quantity, 0);
-}
-
-export function popularityScore(p: Product): number {
+export function popularityScore(p: Pick<Product, "counts">, unitsSold = 0): number {
   const w = POPULARITY_WEIGHTS;
   const c = p.counts;
   return (
@@ -36,6 +25,6 @@ export function popularityScore(p: Product): number {
     c.reposts * w.reposts +
     c.shares * w.shares +
     c.comments * w.comments +
-    unitsSold(p.id) * w.unitsSold
+    unitsSold * w.unitsSold
   );
 }

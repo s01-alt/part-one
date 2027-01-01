@@ -24,6 +24,7 @@ export function ProductGallery({
         tone={tone}
         variant={active}
         label={current?.alt}
+        src={current?.url}
         className="aspect-[4/5] flex-1 rounded-md"
       />
       {images.length > 1 && (
@@ -41,7 +42,7 @@ export function ProductGallery({
                 i === active ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100",
               )}
             >
-              <ProductArt type={type} tone={tone} variant={i} className="aspect-square" />
+              <ProductArt type={type} tone={tone} variant={i} src={img.url} label={img.alt} className="aspect-square" />
             </button>
           ))}
         </div>

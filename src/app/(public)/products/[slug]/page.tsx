@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BadgeCheck, Flag } from "lucide-react";
 import { CommentComposer, ReportButton, SignInToComment } from "@/components/product/viewer-actions";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getViewerProductState } from "@/lib/data/account";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { DeliveryCheck } from "@/components/product/delivery-check";
 import { AddToCart } from "@/components/product/add-to-cart";
@@ -37,12 +38,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  const [brand, reviews, comments, related] = await Promise.all([
-    getBrand(product.brand.slug),
-    listReviews(product.id),
-    listComments(product.id),
-    listRelatedProducts(product),
-  ]);
+  const [brand, related] = await Promise.all([getBrand(product.brand.slug), listRelatedProducts(product)]);
   if (!brand) notFound();
 
   return (
@@ -94,7 +90,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
           <AddToCart product={product} deliveryAreas={brand.deliveryAreas} />
 
-          <SocialBar productId={product.id} counts={product.counts} productName={product.name} />
+          <Suspense fallback={<SocialBar productId={product.id} counts={product.counts} productName={product.name} viewer={null} />}>
+            <SocialSlot productId={product.id} counts={product.counts} productName={product.name} />
+          </Suspense>
 
           <Accordion type="multiple" defaultValue={["details"]}>
             <AccordionItem value="details">
@@ -138,7 +136,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           </Accordion>
 
           <Suspense fallback={<ReportSignInLink slug={product.slug} />}>
-            <ReportSlot slug={product.slug} />
+            <ReportSlot slug={product.slug} productId={product.id} />
           </Suspense>
         </div>
       </div>
@@ -149,28 +147,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <h2 className="font-heading text-3xl uppercase sm:text-4xl">Reviews</h2>
           <p className="text-sm text-muted-foreground">Only customers who received this item can review it.</p>
         </div>
-        <div className="grid gap-8 md:grid-cols-[220px_1fr]">
-          <div className="flex flex-col gap-2">
-            <span className="font-heading text-6xl">{product.ratingAvg.toFixed(1)}</span>
-            <RatingStars value={product.ratingAvg} />
-            <span className="text-sm text-muted-foreground">{product.ratingCount} reviews</span>
-          </div>
-          <ul className="flex flex-col divide-y">
-            {reviews.map((r) => (
-              <li key={r.id} className="flex flex-col gap-2 py-5 first:pt-0">
-                <div className="flex flex-wrap items-center gap-3">
-                  <RatingStars value={r.rating} />
-                  <span className="text-sm font-medium">{r.authorName}</span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <BadgeCheck className="size-3.5" aria-hidden /> Verified purchase · {r.variantLabel}
-                  </span>
-                </div>
-                <p>{r.body}</p>
-                <span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-sm bg-muted" />}>
+          <ProductReviews productId={product.id} brandName={brand.name} />
+        </Suspense>
       </section>
 
       {/* Comments */}
@@ -178,26 +157,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         <h2 className="mb-6 font-heading text-3xl uppercase sm:text-4xl">Comments</h2>
         <div className="flex max-w-2xl flex-col gap-6">
           <Suspense fallback={<SignInToComment next={`/products/${product.slug}#comments`} />}>
-            <CommentSlot slug={product.slug} />
+            <CommentSlot slug={product.slug} productId={product.id} />
           </Suspense>
-          <ul className="flex flex-col gap-5">
-            {comments.map((c) => (
-              <li key={c.id} className="flex gap-3">
-                <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold"
-                  aria-hidden
-                >
-                  {c.authorName.slice(0, 1)}
-                </span>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">
-                    {c.authorName} <span className="font-normal text-muted-foreground">· {formatDate(c.createdAt)}</span>
-                  </span>
-                  <p>{c.body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<div className="h-24 animate-pulse rounded-sm bg-muted" />}>
+            <ProductComments productId={product.id} />
+          </Suspense>
         </div>
       </section>
 
@@ -214,14 +178,20 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 // Session-dependent parts. They read cookies, so they render inside <Suspense>
 // while the rest of the product page stays prerendered.
 
-async function CommentSlot({ slug }: { slug: string }) {
+async function CommentSlot({ slug, productId }: { slug: string; productId: string }) {
   const user = await getCurrentUser();
-  return user ? <CommentComposer userName={user.name} /> : <SignInToComment next={`/products/${slug}#comments`} />;
+  return user ? <CommentComposer userName={user.name} productId={productId} /> : <SignInToComment next={`/products/${slug}#comments`} />;
 }
 
-async function ReportSlot({ slug }: { slug: string }) {
+async function ReportSlot({ slug, productId }: { slug: string; productId: string }) {
   const user = await getCurrentUser();
-  return user ? <ReportButton /> : <ReportSignInLink slug={slug} />;
+  return user ? <ReportButton targetType="product" targetId={productId} /> : <ReportSignInLink slug={slug} />;
+}
+
+async function SocialSlot(props: { productId: string; counts: React.ComponentProps<typeof SocialBar>["counts"]; productName: string }) {
+  const user = await getCurrentUser();
+  const viewer = user ? await getViewerProductState(user.id, props.productId) : null;
+  return <SocialBar {...props} viewer={viewer} />;
 }
 
 function ReportSignInLink({ slug }: { slug: string }) {
@@ -232,5 +202,62 @@ function ReportSignInLink({ slug }: { slug: string }) {
     >
       <Flag className="size-3.5" aria-hidden /> Report this product
     </Link>
+  );
+}
+
+async function ProductComments({ productId }: { productId: string }) {
+  const comments = await listComments(productId);
+  return (
+    <ul className="flex flex-col gap-5">
+      {comments.map((c) => (
+        <li key={c.id} className="flex gap-3" data-testid="product-comment">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold" aria-hidden>
+            {c.authorName.slice(0, 1)}
+          </span>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium">
+              {c.authorName} <span className="font-normal text-muted-foreground">· {formatDate(c.createdAt)}</span>
+            </span>
+            <p>{c.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Reviews and the rating summary, read fresh so a new review or a removal shows at once. */
+async function ProductReviews({ productId, brandName }: { productId: string; brandName: string }) {
+  const reviews = await listReviews(productId);
+  const avg = reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : 0;
+  return (
+    <div className="grid gap-8 md:grid-cols-[220px_1fr]">
+      <div className="flex flex-col gap-2">
+        <span className="font-heading text-6xl">{avg.toFixed(1)}</span>
+        <RatingStars value={avg} />
+        <span className="text-sm text-muted-foreground">{reviews.length} reviews</span>
+      </div>
+      <ul className="flex flex-col divide-y">
+        {reviews.map((r) => (
+          <li key={r.id} className="flex flex-col gap-2 py-5 first:pt-0" data-testid="review">
+            <div className="flex flex-wrap items-center gap-3">
+              <RatingStars value={r.rating} />
+              <span className="text-sm font-medium">{r.authorName}</span>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <BadgeCheck className="size-3.5" aria-hidden /> Verified purchase · {r.variantLabel}
+              </span>
+            </div>
+            <p>{r.body}</p>
+            {r.brandReply && (
+              <p className="rounded-sm bg-secondary px-3 py-2 text-sm">
+                <span className="font-semibold">{brandName} replied:</span> {r.brandReply}
+              </p>
+            )}
+            <span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span>
+          </li>
+        ))}
+        {!reviews.length && <li className="text-sm text-muted-foreground">No reviews yet.</li>}
+      </ul>
+    </div>
   );
 }

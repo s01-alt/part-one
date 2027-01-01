@@ -2,9 +2,8 @@ import { cn } from "@/lib/utils";
 import type { ProductType } from "@/lib/types";
 
 /**
- * Placeholder artwork for products without photos (all mock data).
- * Renders a garment silhouette on the product's tone colour. When real images
- * exist, ProductImage swaps this for next/image.
+ * Product image. Shows the uploaded photo when there is one; otherwise a
+ * garment silhouette on the product's tone colour (seeded mock products).
  */
 
 type Shape = "tee" | "long" | "hoodie" | "pants" | "shorts" | "sneaker" | "cap" | "beanie" | "bag" | "ring";
@@ -57,14 +56,26 @@ export function ProductArt({
   label,
   variant = 0,
   className,
+  src,
 }: {
   type: ProductType;
   tone: string;
   label?: string;
+  /** Uploaded photo; when set it replaces the placeholder art. */
+  src?: string | null;
   /** Shifts the composition slightly so gallery thumbnails look different. */
   variant?: number;
   className?: string;
 }) {
+  if (src) {
+    return (
+      <div className={cn("relative overflow-hidden bg-secondary", className)}>
+        {/* Photos come from our own storage (local or S3-compatible), sized by the container. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={label ?? ""} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    );
+  }
   const light = isLight(tone);
   const shape = SHAPE_BY_TYPE[type];
   const scale = [1, 1.25, 0.85, 1.1, 0.95][variant % 5];

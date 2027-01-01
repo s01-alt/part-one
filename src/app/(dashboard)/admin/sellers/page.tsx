@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/app/page-parts";
-import { MockActions } from "@/components/app/mock-actions";
-import { ReviewCard } from "@/components/app/review-card";
+import { ActionButtons, type ActionButtonSpec } from "@/components/app/action-buttons";
+import { reviewApplicationAction, setBrandStatusAction } from "@/lib/admin/actions";
 import { StatusBadge } from "@/components/app/status-badge";
 import { requireAdmin } from "@/lib/auth/session";
 import { adminListApplications, adminListBrands } from "@/lib/data/account";
@@ -24,22 +24,14 @@ export default async function AdminSellersPage() {
         </TabsList>
         <TabsContent value="applications" className="flex flex-col gap-4 pt-6">
           {apps.map((a) => (
-            <ReviewCard
-              key={a.id}
-              title={<h2 className="text-lg font-semibold">{a.brandName}</h2>}
-              initialStatus={a.status}
-              actionsFor={{
-                pending: [
-                  { label: "Start review", to: "under_review" },
-                  { label: "Approve", to: "approved", variant: "default", confirm: `Approve ${a.brandName} and create their storefront?` },
-                  { label: "Reject", to: "rejected", variant: "destructive", confirm: "Reject this application?" },
-                ],
-                under_review: [
-                  { label: "Approve", to: "approved", variant: "default", confirm: `Approve ${a.brandName} and create their storefront?` },
-                  { label: "Reject", to: "rejected", variant: "destructive", confirm: "Reject this application?" },
-                ],
-              }}
-            >
+            <article key={a.id} className="flex flex-col gap-3 rounded-sm bg-card p-5 shadow-sm ring-1 ring-black/5" data-testid="application-card">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">{a.brandName}</h2>
+                <StatusBadge status={a.status} />
+              </div>
+              {(a.status === "pending" || a.status === "under_review") && (
+                <ActionButtons actions={applicationActions(a.id, a.brandName, a.status)} />
+              )}
               <p className="text-sm">{a.description}</p>
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
                 <dt className="text-muted-foreground">Contact</dt>
@@ -54,10 +46,20 @@ export default async function AdminSellersPage() {
                 <dd>@{a.instagram}</dd>
                 <dt className="text-muted-foreground">Styles</dt>
                 <dd>{a.styles.map((s) => STYLE_LABELS[s]).join(", ")}</dd>
+                {a.catalogueUrl && (
+                  <>
+                    <dt className="text-muted-foreground">Photos</dt>
+                    <dd>
+                      <a href={a.catalogueUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                        {a.catalogueUrl}
+                      </a>
+                    </dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">Submitted</dt>
                 <dd>{formatDate(a.submittedAt)}</dd>
               </dl>
-            </ReviewCard>
+            </article>
           ))}
         </TabsContent>
         <TabsContent value="brands" className="pt-6">
@@ -86,10 +88,12 @@ export default async function AdminSellersPage() {
                       <StatusBadge status={b.status} />
                     </TableCell>
                     <TableCell>
-                      <MockActions
-                        actions={[
-                          { label: "Suspend", result: "Suspended — products hidden", variant: "destructive", confirm: "Suspend and hide all products?" },
-                        ]}
+                      <ActionButtons
+                        actions={
+                          b.status === "suspended"
+                            ? [{ label: "Reinstate", action: setBrandStatusAction.bind(null, b.id, "approved") }]
+                            : [{ label: "Suspend", variant: "destructive", confirm: "Suspend and hide all products?", action: setBrandStatusAction.bind(null, b.id, "suspended") }]
+                        }
                       />
                     </TableCell>
                   </TableRow>
@@ -101,4 +105,12 @@ export default async function AdminSellersPage() {
       </Tabs>
     </>
   );
+}
+
+function applicationActions(id: string, brandName: string, status: string): ActionButtonSpec[] {
+  const decide: ActionButtonSpec[] = [
+    { label: "Approve", variant: "default", confirm: `Approve ${brandName} and create their storefront?`, action: reviewApplicationAction.bind(null, id, "approved", "") },
+    { label: "Reject", variant: "destructive", confirm: "Reject this application?", action: reviewApplicationAction.bind(null, id, "rejected", "") },
+  ];
+  return status === "pending" ? [{ label: "Start review", action: reviewApplicationAction.bind(null, id, "under_review", "") }, ...decide] : decide;
 }

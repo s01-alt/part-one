@@ -1,5 +1,11 @@
-// Auth tables from docs/backend/database.md (users, oauth_accounts, sessions).
-// Plain Postgres — no provider-specific features (D-001).
+// Part One version 1 schema (docs/version-1-updates.md, docs/backend/database.md).
+// Plain Postgres: no provider-specific features (D-001).
+//
+// Conventions
+//  - IDs are text with a type prefix (usr_, brd_, prd_ …), generated in lib/ids.ts.
+//  - Money is integer kobo (Int: up to ₦21,474,836 per value, far above any v1 order).
+//  - Rates are basis points (Int): 1000 = 10%. Saved on each order; never recalculated.
+//  - Timestamps are timestamptz.
 
 generator client {
   provider = "prisma-client"
@@ -10,22 +16,44 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------------------------
+// Identity and access
+// ---------------------------------------------------------------------------
+
 model User {
-  id            String         @id
-  /// Stored lower-cased; unique.
-  email         String         @unique
-  name          String
-  avatarUrl     String?        @map("avatar_url")
-  /// One login per brand (D-030). FK to brands is added when brands move to the database.
-  sellerBrandId String?        @unique @map("seller_brand_id")
+  id              String    @id
+  /// Stored lower-cased; unique. The same verified email opens the same account.
+  email           String    @unique
+  name            String
+  avatarUrl       String?   @map("avatar_url")
+  /// One login per brand (D-030).
+  sellerBrandId   String?   @unique @map("seller_brand_id")
+  sellerBrand     Brand?    @relation("BrandOwner", fields: [sellerBrandId], references: [id])
   /// founder | report_manager | developer (checked in SQL)
-  adminRole     String?        @map("admin_role")
+  adminRole       String?   @map("admin_role")
   /// active | suspended (checked in SQL)
-  status        String         @default("active")
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  oauthAccounts OAuthAccount[]
-  sessions      Session[]
+  status          String    @default("active")
+  /// Asked for at the first order, not at sign-up. Shown to a brand only for its own paid orders.
+  phone           String?
+  phoneVerifiedAt DateTime? @map("phone_verified_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  oauthAccounts      OAuthAccount[]
+  sessions           Session[]
+  applications       SellerApplication[]   @relation("Applicant")
+  orders             Order[]
+  follows            Follow[]
+  productLikes       ProductLike[]
+  productSaves       ProductSave[]
+  reposts            Repost[]
+  productComments    ProductComment[]
+  postLikes          PostLike[]
+  postComments       PostComment[]
+  reviews            Review[]
+  reports            Report[]
+  notifications      Notification[]
+  phoneVerifications PhoneVerification[]   @relation("PhoneOwner")
 
   @@map("users")
 }
@@ -55,4 +83,617 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+/// 6-digit sign-in codes sent by email. Only an HMAC of the code is stored.
+model EmailCode {
+  id         String    @id
+  email      String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  ip         String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("email_codes")
+}
+
+/// WhatsApp phone check (v1: the user sends the code to Part One's number; an admin marks it verified).
+model PhoneVerification {
+  id         String    @id
+  userId     String    @map("user_id")
+  user       User      @relation("PhoneOwner", fields: [userId], references: [id], onDelete: Cascade)
+  phone      String
+  code       String
+  /// pending | verified | rejected
+  status     String    @default("pending")
+  reviewedBy String?   @map("reviewed_by")
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("phone_verifications")
+}
+
+model WaitlistEntry {
+  id        String   @id
+  name      String
+  email     String   @unique
+  /// shopper | brand
+  role      String
+  city      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("waitlist_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Brands
+// ---------------------------------------------------------------------------
+
+model SellerApplication {
+  id            String    @id
+  userId        String    @map("user_id")
+  user          User      @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
+  brandName     String    @map("brand_name")
+  contactName   String    @map("contact_name")
+  email         String
+  phone         String
+  /// Where the brand is based (area in Lagos).
+  location      String
+  deliveryAreas String[]  @map("delivery_areas")
+  instagram     String?
+  description   String
+  styles        String[]
+  catalogueUrl  String?   @map("catalogue_url")
+  /// pending | under_review | approved | rejected
+  status        String    @default("pending")
+  decisionNote  String?   @map("decision_note")
+  reviewedBy    String?   @map("reviewed_by")
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz
+  brandId       String?   @unique @map("brand_id")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("seller_applications")
+}
+
+model Brand {
+  id                  String   @id
+  slug                String   @unique
+  name                String
+  tagline             String   @default("")
+  description         String   @default("")
+  city                String   @default("Lagos")
+  logoUrl             String?  @map("logo_url")
+  bannerUrl           String?  @map("banner_url")
+  tone                String   @default("#C9B48E")
+  socials             Json     @default("{}")
+  /// approved | suspended
+  status              String   @default("approved")
+  /// Copied onto new products (D-011).
+  defaultDeliveryCost Int      @default(0) @map("default_delivery_cost")
+  deliveryAreas       String[] @map("delivery_areas")
+  followerCount       Int      @default(0) @map("follower_count")
+  ratingAvg           Float    @default(0) @map("rating_avg")
+  ratingCount         Int      @default(0) @map("rating_count")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  owner         User?          @relation("BrandOwner")
+  products      Product[]
+  collections   Collection[]
+  posts         BrandPost[]
+  sellerOrders  SellerOrder[]
+  ledger        LedgerEntry[]
+  payouts       Payout[]
+  follows       Follow[]
+  referralLinks ReferralLink[]
+
+  @@map("brands")
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+model Product {
+  id               String    @id
+  slug             String    @unique
+  brandId          String    @map("brand_id")
+  brand            Brand     @relation(fields: [brandId], references: [id])
+  name             String
+  description      String
+  type             String
+  styles           String[]
+  material         String    @default("")
+  careInstructions String    @default("") @map("care_instructions")
+  /// Clothing and delivery are stored separately; the shopper sees one price (D-011).
+  clothingPrice    Int       @map("clothing_price")
+  deliveryCost     Int       @map("delivery_cost")
+  /// active | inactive | removed (removed = taken down by an admin)
+  status           String    @default("active")
+  removedReason    String?   @map("removed_reason")
+  tone             String    @default("#C9B48E")
+  ratingAvg        Float     @default(0) @map("rating_avg")
+  ratingCount      Int       @default(0) @map("rating_count")
+  likeCount        Int       @default(0) @map("like_count")
+  saveCount        Int       @default(0) @map("save_count")
+  repostCount      Int       @default(0) @map("repost_count")
+  shareCount       Int       @default(0) @map("share_count")
+  commentCount     Int       @default(0) @map("comment_count")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  variants    ProductVariant[]
+  images      ProductImage[]
+  collections CollectionProduct[]
+  likes       ProductLike[]
+  saves       ProductSave[]
+  reposts     Repost[]
+  comments    ProductComment[]
+  reviews     Review[]
+  posts       BrandPost[]
+
+  @@index([brandId])
+  @@index([status, createdAt])
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String  @id
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku       String
+  size      String
+  colorName String  @map("color_name")
+  colorHex  String  @map("color_hex")
+  /// Optional variant-specific clothing price (kobo); null → product clothing price.
+  price     Int?
+  /// Never negative (reserved at checkout, restored if payment fails).
+  stock     Int     @default(0)
+
+  @@unique([productId, size, colorName])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String  @id
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String  @default("")
+  position  Int
+
+  @@unique([productId, position])
+  @@map("product_images")
+}
+
+model Collection {
+  id          String              @id
+  brandId     String              @map("brand_id")
+  brand       Brand               @relation(fields: [brandId], references: [id])
+  slug        String
+  name        String
+  description String              @default("")
+  products    CollectionProduct[]
+
+  @@unique([brandId, slug])
+  @@map("collections")
+}
+
+model CollectionProduct {
+  collectionId String     @map("collection_id")
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String     @map("product_id")
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@map("collection_products")
+}
+
+// ---------------------------------------------------------------------------
+// Social: only brands post (D-048); users like, comment, share, save, follow, repost (D-055)
+// ---------------------------------------------------------------------------
+
+model BrandPost {
+  id           String        @id
+  brandId      String        @map("brand_id")
+  brand        Brand         @relation(fields: [brandId], references: [id])
+  productId    String        @map("product_id")
+  product      Product       @relation(fields: [productId], references: [id])
+  caption      String
+  imageUrl     String?       @map("image_url")
+  likeCount    Int           @default(0) @map("like_count")
+  commentCount Int           @default(0) @map("comment_count")
+  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  likes        PostLike[]
+  comments     PostComment[]
+
+  @@index([brandId, createdAt])
+  @@index([createdAt])
+  @@map("brand_posts")
+}
+
+model PostLike {
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String    @map("post_id")
+  post      BrandPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([userId, postId])
+  @@map("post_likes")
+}
+
+model PostComment {
+  id         String    @id
+  postId     String    @map("post_id")
+  post       BrandPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId     String    @map("user_id")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body       String
+  /// Brands can hide comments on their own posts.
+  hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([postId, createdAt])
+  @@map("post_comments")
+}
+
+model Follow {
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brandId   String   @map("brand_id")
+  brand     Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([userId, brandId])
+  @@index([brandId])
+  @@map("follows")
+}
+
+model ProductLike {
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([userId, productId])
+  @@map("product_likes")
+}
+
+model ProductSave {
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([userId, productId])
+  @@map("product_saves")
+}
+
+model Repost {
+  id        String   @id
+  /// Null for seeded community reposts (authorName is then the display name).
+  userId    String?  @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName String  @map("author_name")
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  caption   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, productId])
+  @@index([createdAt])
+  @@map("reposts")
+}
+
+model ProductComment {
+  id         String    @id
+  productId  String    @map("product_id")
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String?   @map("user_id")
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName String    @map("author_name")
+  body       String
+  /// Brands can hide comments on their own products; admins can remove reported ones.
+  hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([productId, createdAt])
+  @@map("product_comments")
+}
+
+/// Only buyers whose order was delivered can review. Brands cannot hide reviews: they reply or report.
+model Review {
+  id           String    @id
+  productId    String    @map("product_id")
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId       String?   @map("user_id")
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// The delivered order line this review is for (null only for seeded reviews).
+  orderLineId  String?   @unique @map("order_line_id")
+  authorName   String    @map("author_name")
+  rating       Int
+  body         String
+  variantLabel String    @map("variant_label")
+  brandReply   String?   @map("brand_reply")
+  /// Set when an admin removes a review after a report.
+  removedAt    DateTime? @map("removed_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([productId, createdAt])
+  @@map("reviews")
+}
+
+model Report {
+  id              String   @id
+  reporterId      String?  @map("reporter_id")
+  reporter        User?    @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  reporterName    String   @map("reporter_name")
+  /// Set when a brand reports (e.g. another brand for fakes).
+  reporterBrandId String?  @map("reporter_brand_id")
+  /// product | review | comment | post_comment | brand
+  targetType      String   @map("target_type")
+  targetId        String   @map("target_id")
+  targetLabel     String   @map("target_label")
+  /// counterfeit | offensive | spam | misleading | other
+  reason          String
+  details         String   @default("")
+  /// open | actioned | dismissed
+  status          String   @default("open")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("reports")
+}
+
+model Notification {
+  id        String    @id
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Referral links: owned by a brand, discount ≤ platform max, limited by completed purchases
+// ---------------------------------------------------------------------------
+
+model ReferralLink {
+  id          String   @id
+  brandId     String   @map("brand_id")
+  brand       Brand    @relation(fields: [brandId], references: [id])
+  code        String   @unique
+  /// Discount in basis points (1000 = 10%); capped by platform settings.
+  discountBps Int      @map("discount_bps")
+  /// Eligible products; empty = all of the brand's products.
+  productIds  String[] @map("product_ids")
+  /// How many completed purchases may use it.
+  maxUses     Int      @map("max_uses")
+  /// Completed (paid) purchases, not clicks.
+  usedCount   Int      @default(0) @map("used_count")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  sellerOrders SellerOrder[]
+
+  @@index([brandId])
+  @@map("referral_links")
+}
+
+// ---------------------------------------------------------------------------
+// Orders: one Order (what the buyer paid for) → one SellerOrder per brand
+// ---------------------------------------------------------------------------
+
+model Order {
+  id              String        @id
+  number          Int           @unique @default(autoincrement())
+  customerId      String        @map("customer_id")
+  customer        User          @relation(fields: [customerId], references: [id])
+  /// Snapshot: { fullName, phone, line1, line2?, area, city, state }
+  shippingAddress Json          @map("shipping_address")
+  /// pending | success | failed | refunded | partially_refunded
+  paymentStatus   String        @default("pending") @map("payment_status")
+  buyerPays       Int           @map("buyer_pays")
+  vat             Int
+  total           Int
+  vatRateBps      Int           @map("vat_rate_bps")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  paidAt          DateTime?     @map("paid_at") @db.Timestamptz
+  sellerOrders    SellerOrder[]
+  payments        Payment[]
+
+  @@index([customerId, createdAt])
+  @@map("orders")
+}
+
+model SellerOrder {
+  id                String             @id
+  orderId           String             @map("order_id")
+  order             Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  brandId           String             @map("brand_id")
+  brand             Brand              @relation(fields: [brandId], references: [id])
+  suffix            String
+  /// pending_payment | paid | processing | shipped | delivered | cancelled | returned | refunded
+  status            String             @default("pending_payment")
+  brandName         String             @map("brand_name")
+  listedSubtotal    Int                @map("listed_subtotal")
+  deliveryIncluded  Int                @map("delivery_included")
+  discount          Int                @default(0)
+  buyerPays         Int                @map("buyer_pays")
+  vat               Int
+  total             Int
+  /// Snapshot of the commission rate charged on this order (D-022).
+  commissionRateBps Int                @map("commission_rate_bps")
+  commission        Int
+  brandGets         Int                @map("brand_gets")
+  referralLinkId    String?            @map("referral_link_id")
+  referralLink      ReferralLink?      @relation(fields: [referralLinkId], references: [id])
+  deliveredAt       DateTime?          @map("delivered_at") @db.Timestamptz
+  /// Money is released only after the buyer confirms receipt (D-023).
+  receivedAt        DateTime?          @map("received_at") @db.Timestamptz
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  lines             OrderLine[]
+  events            OrderStatusEvent[]
+  ledger            LedgerEntry[]
+
+  @@unique([orderId, suffix])
+  @@index([brandId, status])
+  @@map("seller_orders")
+}
+
+model OrderLine {
+  id            String      @id
+  sellerOrderId String      @map("seller_order_id")
+  sellerOrder   SellerOrder @relation(fields: [sellerOrderId], references: [id], onDelete: Cascade)
+  productId     String      @map("product_id")
+  variantId     String      @map("variant_id")
+  productSlug   String      @map("product_slug")
+  productName   String      @map("product_name")
+  productType   String      @map("product_type")
+  tone          String
+  variantLabel  String      @map("variant_label")
+  unitPrice     Int         @map("unit_price")
+  clothingPrice Int         @map("clothing_price")
+  deliveryCost  Int         @map("delivery_cost")
+  quantity      Int
+
+  @@index([sellerOrderId])
+  @@map("order_lines")
+}
+
+model OrderStatusEvent {
+  id            String      @id
+  sellerOrderId String      @map("seller_order_id")
+  sellerOrder   SellerOrder @relation(fields: [sellerOrderId], references: [id], onDelete: Cascade)
+  status        String
+  note          String?
+  /// customer | seller | admin | system
+  actorType     String      @map("actor_type")
+  actorId       String?     @map("actor_id")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([sellerOrderId, createdAt])
+  @@map("order_status_events")
+}
+
+model Payment {
+  id          String    @id
+  orderId     String    @map("order_id")
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// paystack | fake
+  provider    String
+  reference   String    @unique
+  amount      Int
+  /// initialized | success | failed
+  status      String    @default("initialized")
+  /// webhook | admin
+  confirmedBy String?   @map("confirmed_by")
+  raw         Json?
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id             String    @id
+  provider       String
+  eventType      String    @map("event_type")
+  eventKey       String    @map("event_key")
+  payload        Json
+  signatureValid Boolean   @map("signature_valid")
+  /// received | processed | ignored | failed
+  status         String    @default("received")
+  error          String?
+  receivedAt     DateTime  @default(now()) @map("received_at") @db.Timestamptz
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz
+
+  @@unique([provider, eventKey])
+  @@map("webhook_events")
+}
+
+// ---------------------------------------------------------------------------
+// Brand money: ledger and manual payouts (D-024, D-025)
+// ---------------------------------------------------------------------------
+
+model LedgerEntry {
+  id            String       @id
+  brandId       String       @map("brand_id")
+  brand         Brand        @relation(fields: [brandId], references: [id])
+  sellerOrderId String?      @map("seller_order_id")
+  sellerOrder   SellerOrder? @relation(fields: [sellerOrderId], references: [id])
+  /// sale | commission | refund | payout | adjustment
+  type          String
+  /// Signed kobo: credits positive, debits negative.
+  amount        Int
+  /// pending (until buyer confirms receipt) | available | settled
+  state         String
+  description   String
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([brandId, createdAt])
+  @@map("ledger_entries")
+}
+
+model Payout {
+  id        String   @id
+  brandId   String   @map("brand_id")
+  brand     Brand    @relation(fields: [brandId], references: [id])
+  amount    Int
+  /// Manual in v1: an admin pays by bank transfer, then records it here.
+  status    String   @default("paid")
+  reference String
+  note      String   @default("")
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([brandId])
+  @@map("payouts")
+}
+
+// ---------------------------------------------------------------------------
+// Platform
+// ---------------------------------------------------------------------------
+
+/// Single row (id = "default"). Rates and caps are settings, never fixed in code.
+model PlatformSettings {
+  id                     String   @id @default("default")
+  commissionRateBps      Int      @default(1000) @map("commission_rate_bps")
+  vatRateBps             Int      @default(750) @map("vat_rate_bps")
+  maxReferralDiscountBps Int      @default(1000) @map("max_referral_discount_bps")
+  updatedBy              String?  @map("updated_by")
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_settings")
+}
+
+model AuditLog {
+  id         String   @id
+  actorId    String?  @map("actor_id")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  data       Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("audit_log")
 }

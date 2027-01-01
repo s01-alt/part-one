@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/format";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** In-app notifications (no email in v1). Backend: GET /v1/me/notifications, POST …/read. */
+/** In-app notifications (no email in v1). */
 export function NotificationList({ items }: { items: Notification[] }) {
   if (!items.length) return <EmptyState title="No notifications" />;
   return (

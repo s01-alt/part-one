@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 const FLOW: SellerOrderStatus[] = ["paid", "processing", "shipped", "delivered"];
 const LABEL: Record<SellerOrderStatus, string> = {
+  pending_payment: "Awaiting payment",
   paid: "Paid",
   processing: "Processing",
   shipped: "Shipped",

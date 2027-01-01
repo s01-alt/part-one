@@ -41,6 +41,7 @@ export function AddToCart({
     add(
       {
         variantId: variant.id,
+        productId: product.id,
         productSlug: product.slug,
         productName: product.name,
         productType: product.type,

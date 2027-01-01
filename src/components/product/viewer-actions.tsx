@@ -1,70 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MockNotice } from "@/components/app/page-parts";
+import { commentOnPostAction, commentOnProductAction, reportAction } from "@/lib/social/actions";
 
 /**
- * Signed-in actions on the product page. The page itself is prerendered, so the
- * server decides (inside <Suspense>) whether to render these or a sign-in link.
- * Backend: POST /v1/products/:id/comments, POST /v1/reports.
+ * Signed-in actions on product and post pages. The page itself is prerendered,
+ * so the server decides (inside <Suspense>) whether to render these or a sign-in link.
  */
-
-export function CommentComposer({ userName }: { userName: string }) {
+export function CommentComposer({ userName, productId, postId }: { userName: string; productId?: string; postId?: string }) {
+  const router = useRouter();
   const [body, setBody] = useState("");
-  const [posted, setPosted] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex flex-col gap-4">
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const text = body.trim();
-          if (!text) return;
-          setPosted((p) => [text, ...p]);
-          setBody("");
-        }}
-      >
-        <label htmlFor="comment-body" className="text-sm font-medium">
-          Comment as {userName}
-        </label>
-        <Textarea
-          id="comment-body"
-          rows={3}
-          maxLength={1000}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Ask about fit, fabric, restocks…"
-        />
-        <Button type="submit" className="h-9 w-fit" disabled={!body.trim()}>
-          Post comment
-        </Button>
-      </form>
-      {posted.length > 0 && (
-        <>
-          <ul className="flex flex-col gap-5">
-            {posted.map((text, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background" aria-hidden>
-                  {userName.slice(0, 1)}
-                </span>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">
-                    {userName} <span className="font-normal text-muted-foreground">· just now</span>
-                  </span>
-                  <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <MockNotice>Preview only — comments are not saved until the backend is connected.</MockNotice>
-        </>
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const text = body.trim();
+        if (!text) return;
+        startTransition(async () => {
+          const res = postId ? await commentOnPostAction(postId, text) : await commentOnProductAction(productId!, text);
+          if (res.ok) {
+            setBody("");
+            setError(null);
+            router.refresh();
+          } else setError(res.error);
+        });
+      }}
+    >
+      <label htmlFor="comment-body" className="text-sm font-medium">
+        Comment as {userName}
+      </label>
+      <Textarea
+        id="comment-body"
+        rows={3}
+        maxLength={1000}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder="Ask about fit, fabric, restocks…"
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
       )}
-    </div>
+      <Button type="submit" className="h-9 w-fit" disabled={!body.trim() || pending}>
+        Post comment
+      </Button>
+    </form>
   );
 }
 
@@ -76,12 +66,27 @@ const REASONS = [
   { value: "other", label: "Something else" },
 ];
 
-export function ReportButton() {
+export function ReportButton({
+  targetType,
+  targetId,
+  label = "Report this product",
+}: {
+  targetType: "product" | "review" | "comment" | "post_comment" | "brand";
+  targetId: string;
+  label?: string;
+}) {
   const [state, setState] = useState<"idle" | "open" | "sent">("idle");
   const [reason, setReason] = useState(REASONS[0].value);
+  const [details, setDetails] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   if (state === "sent") {
-    return <MockNotice>Thanks — our team will review this. (Preview only: the report was not sent.)</MockNotice>;
+    return (
+      <p role="status" className="text-xs text-muted-foreground">
+        Thanks — our team will review this.
+      </p>
+    );
   }
   if (state === "open") {
     return (
@@ -89,14 +94,18 @@ export function ReportButton() {
         className="flex flex-col gap-2 rounded-md border p-3 text-sm"
         onSubmit={(e) => {
           e.preventDefault();
-          setState("sent");
+          startTransition(async () => {
+            const res = await reportAction(targetType, targetId, reason, details);
+            if (res.ok) setState("sent");
+            else setError(res.error);
+          });
         }}
       >
-        <label htmlFor="report-reason" className="font-medium">
-          Why are you reporting this product?
+        <label htmlFor={`report-reason-${targetId}`} className="font-medium">
+          Why are you reporting this?
         </label>
         <select
-          id="report-reason"
+          id={`report-reason-${targetId}`}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           className="h-9 rounded-md border border-input bg-transparent px-2"
@@ -107,9 +116,10 @@ export function ReportButton() {
             </option>
           ))}
         </select>
-        <Textarea rows={2} maxLength={500} placeholder="Anything else we should know? (optional)" aria-label="Details" />
+        <Textarea rows={2} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Anything else we should know? (optional)" aria-label="Details" />
+        {error && <p className="text-destructive">{error}</p>}
         <div className="flex gap-2">
-          <Button type="submit" className="h-8">
+          <Button type="submit" className="h-8" disabled={pending}>
             Send report
           </Button>
           <Button type="button" variant="ghost" className="h-8" onClick={() => setState("idle")}>
@@ -125,7 +135,7 @@ export function ReportButton() {
       onClick={() => setState("open")}
       className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
     >
-      <Flag className="size-3.5" aria-hidden /> Report this product
+      <Flag className="size-3.5" aria-hidden /> {label}
     </button>
   );
 }

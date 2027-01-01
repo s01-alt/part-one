@@ -74,7 +74,8 @@ export type SellerStatus =
   | "rejected"
   | "suspended";
 
-export type ProductStatus = "active" | "inactive";
+/** "removed" = taken down by Part One (only admins see it). */
+export type ProductStatus = "active" | "inactive" | "removed";
 
 export interface SocialLinks {
   instagram?: string;
@@ -190,6 +191,8 @@ export interface Review {
   body: string;
   /** Size/colour bought — shown as "Verified purchase". */
   variantLabel: string;
+  /** Brands cannot hide reviews; they can reply (or report). */
+  brandReply?: string | null;
   createdAt: ISODate;
 }
 
@@ -257,6 +260,10 @@ export interface User {
   sellerBrandId: string | null;
   adminRole: AdminRole | null;
   status: "active" | "suspended";
+  /** Asked for at the first order. Shown to a brand only for its own paid orders. */
+  phone?: string | null;
+  /** Checked by hand on WhatsApp in v1. */
+  phoneVerified?: boolean;
   createdAt: ISODate;
 }
 
@@ -265,6 +272,7 @@ export interface User {
 // ---------------------------------------------------------------------------
 
 export type SellerOrderStatus =
+  | "pending_payment"
   | "paid"
   | "processing"
   | "shipped"
@@ -349,6 +357,7 @@ export interface MarketplaceOrder {
   shippingAddress: Address;
   paymentReference: string;
   paymentStatus: PaymentStatus;
+  paidAt?: ISODate | null;
   sellerOrders: SellerOrder[];
   total: Kobo;
   createdAt: ISODate;
@@ -460,6 +469,9 @@ export interface SellerApplication {
   styles: StyleTag[];
   status: SellerStatus;
   submittedAt: ISODate;
+  /** Founder's note on the decision (shown to the applicant when rejected). */
+  reviewNote?: string | null;
+  catalogueUrl?: string | null;
 }
 
 export interface PlatformSettings {

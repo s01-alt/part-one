@@ -1,38 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatNaira } from "@/lib/format";
-import { brandsNotDeliveringTo, computeTotals, useCart, useCartHydrated } from "@/lib/store/cart";
+import type { MoneyRates } from "@/lib/money";
+import { checkoutAction } from "@/lib/orders/actions";
+import { brandsNotDeliveringTo, computeTotals, useCart, useCartHydrated, type CartReferral } from "@/lib/store/cart";
 import { useDeliveryArea } from "@/lib/store/delivery-area";
 import { LAGOS_AREAS, type LagosArea } from "@/lib/types";
 
-export const PREVIEW_ORDER_KEY = "partone-preview-order";
-
-
+export const PHONE_CODE_KEY = "partone-phone-code";
 
 /**
- * Checkout. Real flow (docs/backend/payments.md):
- *  1. POST /v1/checkout { cartId, address } → backend re-prices, creates a
- *     pending MarketplaceOrder + SellerOrders, initialises a Paystack
- *     transaction and returns { authorizationUrl, reference }.
- *  2. Browser goes to Paystack (or opens Paystack Inline).
- *  3. Paystack calls our webhook; the backend verifies, decrements stock and
- *     marks the order Paid. The callback page polls GET /v1/me/orders/:id.
+ * Checkout:
+ *  1. checkoutAction re-prices on the server, checks delivery areas and stock,
+ *     reserves stock, creates the order and starts the payment.
+ *  2. The browser goes to the payment page (Paystack test mode, or the fake
+ *     Paystack page in development).
+ *  3. The webhook marks the order paid; the confirmation page shows the result.
  */
-export function CheckoutForm({ defaultName }: { defaultName: string }) {
+export function CheckoutForm({
+  defaultName,
+  defaultPhone,
+  phoneVerified,
+  rates,
+  referral,
+}: {
+  defaultName: string;
+  defaultPhone: string;
+  phoneVerified: boolean;
+  rates: MoneyRates;
+  referral: CartReferral | null;
+}) {
   const hydrated = useCartHydrated();
   const lines = useCart((s) => s.lines);
   const clear = useCart((s) => s.clear);
-  const router = useRouter();
   const savedArea = useDeliveryArea((s) => s.area);
   const setSavedArea = useDeliveryArea((s) => s.setArea);
   const [area, setArea] = useState<LagosArea | "">(savedArea ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-lg bg-muted" />;
   if (!lines.length) {
@@ -46,7 +57,8 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
       </p>
     );
   }
-  const totals = computeTotals(lines);
+  const totals = computeTotals(lines, rates, referral);
+  const discount = totals.groups.reduce((n, g) => n + g.discount, 0);
   // The checkout address is what counts: block brands that don't deliver to it.
   const blocked = brandsNotDeliveringTo(totals.groups, area || null);
 
@@ -56,31 +68,44 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!area || blocked.length) return;
-        // PREVIEW: real flow redirects to Paystack and confirms via webhook.
         const fd = new FormData(e.currentTarget);
-        try {
-          sessionStorage.setItem(
-            PREVIEW_ORDER_KEY,
-            JSON.stringify({
-              totals,
-              address: { name: fd.get("fullName"), line1: fd.get("line1"), area, city: fd.get("city"), state: "Lagos" },
-            }),
-          );
-        } catch {
-          // storage unavailable — confirmation page shows a generic message
-        }
-        clear();
-        router.push("/checkout/confirmation");
+        setError(null);
+        startTransition(async () => {
+          const res = await checkoutAction({
+            lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+            address: {
+              fullName: String(fd.get("fullName") ?? ""),
+              phone: String(fd.get("phone") ?? ""),
+              line1: String(fd.get("line1") ?? ""),
+              line2: String(fd.get("line2") ?? ""),
+              area,
+              city: String(fd.get("city") ?? ""),
+            },
+            referralCode: referral?.code ?? null,
+          });
+          if (!res.ok) {
+            setError(res.error);
+            return;
+          }
+          try {
+            if (res.phoneCode) sessionStorage.setItem(PHONE_CODE_KEY, res.phoneCode);
+          } catch {
+            // storage unavailable: the account page shows the code too
+          }
+          clear();
+          window.location.assign(res.authorizationUrl);
+        });
       }}
     >
-      <fieldset className="flex flex-col gap-5">
+      <fieldset className="flex flex-col gap-5" disabled={pending}>
         <legend className="mb-4 text-lg font-semibold">Delivery details</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="fullName" label="Full name" defaultValue={defaultName} autoComplete="name" />
           <div className="flex flex-col gap-2">
-            <Field id="phone" label="Phone number" type="tel" placeholder="+234…" autoComplete="tel" />
+            <Field id="phone" label="Phone number" type="tel" placeholder="0803 000 0000" defaultValue={defaultPhone} autoComplete="tel" />
             <span className="text-xs text-muted-foreground">
-              Only the brands in this order see it, after payment. You&apos;ll verify it once on WhatsApp.
+              Only the brands in this order see it, after payment.{" "}
+              {phoneVerified ? "Verified." : "You'll verify it once on WhatsApp."}
             </span>
           </div>
         </div>
@@ -135,22 +160,46 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
                   <span>{formatNaira(l.unitPrice * l.quantity)}</span>
                 </span>
               ))}
+              {g.discount > 0 && (
+                <span className="flex justify-between text-muted-foreground">
+                  <span>Referral discount ({referral?.code})</span>
+                  <span>−{formatNaira(g.discount)}</span>
+                </span>
+              )}
               <span className="text-xs text-muted-foreground">Delivery included</span>
             </li>
           ))}
         </ul>
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-          <dt className="text-muted-foreground">VAT (7.5%)</dt>
+          {discount > 0 && (
+            <>
+              <dt className="text-muted-foreground">You save</dt>
+              <dd data-testid="checkout-discount">{formatNaira(discount)}</dd>
+            </>
+          )}
+          <dt className="text-muted-foreground">Items, delivery included</dt>
+          <dd data-testid="checkout-buyer-pays">{formatNaira(totals.buyerPays)}</dd>
+          <dt className="text-muted-foreground">VAT ({+(rates.vatRate * 100).toFixed(2)}%)</dt>
           <dd>{formatNaira(totals.vat)}</dd>
           <dt className="mt-2 text-base font-semibold">Total</dt>
-          <dd className="mt-2 text-base font-semibold">{formatNaira(totals.total)}</dd>
+          <dd className="mt-2 text-base font-semibold" data-testid="checkout-total">
+            {formatNaira(totals.total)}
+          </dd>
         </dl>
-        <Button type="submit" variant="brand" className="mt-5 h-12 w-full text-sm" disabled={!area || blocked.length > 0}>
-          <Lock data-icon="inline-start" /> Pay {formatNaira(totals.total)} with Paystack
+        {referral && !discount && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Referral {referral.code} from {referral.brandName} applies only to that brand&apos;s items.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" variant="brand" className="mt-5 h-12 w-full text-sm" disabled={!area || blocked.length > 0 || pending}>
+          <Lock data-icon="inline-start" /> {pending ? "Starting payment…" : `Pay ${formatNaira(totals.total)} with Paystack`}
         </Button>
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          Preview: payments aren&apos;t live yet, so no money is taken.
-        </p>
+        <p className="mt-3 text-center text-xs text-muted-foreground">Test mode: payments aren&apos;t live yet, so no real money is taken.</p>
       </aside>
     </form>
   );
