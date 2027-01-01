@@ -8,10 +8,12 @@
  * \n for line breaks. The connection stays encrypted and verified.
  */
 export function pgConnectionOptions(connectionString: string): { connectionString: string; ssl?: { ca: string; rejectUnauthorized: true } } {
-  const ca = process.env.DATABASE_CA_CERT?.trim().replace(/\\n/g, "\n");
-  if (!ca) return { connectionString };
-  // The URL's sslmode would override our ssl settings, so drop it.
   const url = new URL(connectionString);
+  // `pgbouncer=true` is for Prisma's old query engine; node-postgres would send it to the server.
+  url.searchParams.delete("pgbouncer");
+  const ca = process.env.DATABASE_CA_CERT?.trim().replace(/\\n/g, "\n");
+  if (!ca) return { connectionString: url.toString() };
+  // The URL's sslmode would override our ssl settings, so drop it.
   url.searchParams.delete("sslmode");
   return { connectionString: url.toString(), ssl: { ca, rejectUnauthorized: true } };
 }
