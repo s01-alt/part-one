@@ -5,6 +5,7 @@
  * Nothing is charged and no email is sent.
  */
 import pg from "pg";
+import { pgConnectionOptions } from "../src/lib/db/connection";
 import { savePhoto } from "../src/lib/server/storage";
 
 try {
@@ -27,7 +28,12 @@ async function check(name: string, needed: string[], fn: () => Promise<string>) 
     results.push({ name, status: "ok", note: await fn() });
   } catch (err) {
     const e = err as { message?: string; code?: string };
-    const note = e.code === "ECONNREFUSED" ? "can't connect (is the database running?)" : e.message || e.code || String(err);
+    const note =
+      e.code === "ECONNREFUSED"
+        ? "can't connect (is the database running?)"
+        : e.code === "SELF_SIGNED_CERT_IN_CHAIN"
+          ? "SSL certificate not trusted: set DATABASE_CA_CERT to Supabase's CA certificate"
+          : e.message || e.code || String(err);
     results.push({ name, status: "fail", note });
   }
 }
@@ -35,7 +41,7 @@ async function check(name: string, needed: string[], fn: () => Promise<string>) 
 async function main() {
   await check("Database", ["DATABASE_URL"], async () => {
     const url = env("DATABASE_URL");
-    const client = new pg.Client({ connectionString: url });
+    const client = new pg.Client(pgConnectionOptions(url));
     await client.connect();
     try {
       const tables = await client.query("select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_name = 'orders'");
@@ -60,7 +66,7 @@ async function main() {
   });
 
   await check("Resend email", ["RESEND_API_KEY", "EMAIL_FROM"], async () => {
-    const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}` } });
+    const res = await fetch("https://api.resend.com/domains?limit=100", { headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}` } });
     if (res.status === 401 || res.status === 403) throw new Error("key rejected");
     if (!res.ok) throw new Error(`Resend answered ${res.status}`);
     const body = (await res.json()) as { data?: { name: string; status: string }[] };

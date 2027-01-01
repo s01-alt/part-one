@@ -22,7 +22,16 @@ export async function generateMetadata({ params }: PageProps<"/brands/[slug]">):
 }
 
 /** Standard storefront template — every approved brand gets the same layout. */
-export default async function BrandPage({ params }: PageProps<"/brands/[slug]">) {
+/** The URL is read inside Suspense so navigation can show the placeholder at once (instant navigation). */
+export default function BrandPage({ params }: PageProps<"/brands/[slug]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6"><div className="h-[70vh] animate-pulse rounded-sm bg-muted" /></div>}>
+      <BrandPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function BrandPageContent({ params }: { params: PageProps<"/brands/[slug]">["params"] }) {
   const brand = await getBrand((await params).slug);
   if (!brand) notFound();
 

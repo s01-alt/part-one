@@ -18,7 +18,16 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]">): Pr
 }
 
 /** One brand post with its comments. */
-export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
+/** The URL is read inside Suspense so navigation can show the placeholder at once (instant navigation). */
+export default function PostPage({ params }: PageProps<"/posts/[id]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6"><div className="h-[70vh] animate-pulse rounded-sm bg-muted" /></div>}>
+      <PostPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PostPageContent({ params }: { params: PageProps<"/posts/[id]">["params"] }) {
   const { id } = await params;
   const post = await getPost(id);
   if (!post) notFound();

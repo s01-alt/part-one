@@ -33,7 +33,16 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   return { title: `${product.name} — ${product.brand.name}`, description: product.description };
 }
 
-export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+/** The URL is read inside Suspense so navigation can show the placeholder at once (instant navigation). */
+export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-10 sm:px-6"><div className="h-[70vh] animate-pulse rounded-sm bg-muted" /></div>}>
+      <ProductPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductPageContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();
