@@ -1,18 +1,14 @@
 "use client";
 
-import { createContext, use, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { MockNotice } from "@/components/app/page-parts";
 import { StatusBadge } from "@/components/app/status-badge";
-import { StatusTimeline } from "@/components/account/status-timeline";
-import type { SellerOrderStatus, StatusEvent } from "@/lib/types";
+import { advanceOrderAction } from "@/lib/seller/actions";
+import type { SellerOrderStatus } from "@/lib/types";
 
-/**
- * Transitions a seller may make. The backend enforces the same table
- * (docs/backend/orders-and-payments.md). Sellers cannot cancel; marking
- * "returned" flags the order for Part One to refund the customer.
- */
-export const SELLER_TRANSITIONS: Partial<Record<SellerOrderStatus, SellerOrderStatus[]>> = {
+/** Must match SELLER_TRANSITIONS in lib/orders/service.ts (the server enforces it). */
+const NEXT: Partial<Record<SellerOrderStatus, SellerOrderStatus[]>> = {
   paid: ["processing"],
   processing: ["shipped"],
   shipped: ["delivered"],
@@ -26,41 +22,12 @@ const ACTION_LABEL: Partial<Record<SellerOrderStatus, string>> = {
   returned: "Record return",
 };
 
-interface OrderStatusState {
-  history: StatusEvent[];
-  status: SellerOrderStatus;
-  advance: (to: SellerOrderStatus) => void;
-  changed: boolean;
-}
-
-const OrderStatusContext = createContext<OrderStatusState | null>(null);
-
-function useOrderStatus(): OrderStatusState {
-  const ctx = use(OrderStatusContext);
-  if (!ctx) throw new Error("Wrap in <OrderStatusProvider>");
-  return ctx;
-}
-
-/** Shares one status between the progress timeline and the update buttons. */
-export function OrderStatusProvider({ history: initial, children }: { history: StatusEvent[]; children: React.ReactNode }) {
-  const [history, setHistory] = useState(initial);
-  const [changed, setChanged] = useState(false);
-  const status = history[history.length - 1].status;
-  const advance = (to: SellerOrderStatus) => {
-    setHistory((h) => [...h, { status: to, at: new Date().toISOString() }]);
-    setChanged(true);
-  };
-  return <OrderStatusContext value={{ history, status, advance, changed }}>{children}</OrderStatusContext>;
-}
-
-export function LiveStatusTimeline() {
-  const { history } = useOrderStatus();
-  return <StatusTimeline history={history} />;
-}
-
-export function OrderStatusControl() {
-  const { status, advance, changed } = useOrderStatus();
-  const next = SELLER_TRANSITIONS[status] ?? [];
+/** Moves a seller order forward. The buyer is notified by the server. */
+export function OrderStatusControl({ sellerOrderId, status, received }: { sellerOrderId: string; status: SellerOrderStatus; received: boolean }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const next = NEXT[status] ?? [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -70,7 +37,21 @@ export function OrderStatusControl() {
       {next.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {next.map((s) => (
-            <Button key={s} variant={s === "returned" ? "outline" : "default"} className="h-10" onClick={() => advance(s)}>
+            <Button
+              key={s}
+              variant={s === "returned" ? "outline" : "default"}
+              className="h-10"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const res = await advanceOrderAction(sellerOrderId, s);
+                  if (res.ok) {
+                    setError(null);
+                    router.refresh();
+                  } else setError(res.error);
+                })
+              }
+            >
               {ACTION_LABEL[s]}
             </Button>
           ))}
@@ -79,9 +60,15 @@ export function OrderStatusControl() {
         <p className="text-sm text-muted-foreground">No further updates for this order.</p>
       )}
       {status === "delivered" && (
-        <p className="text-xs text-muted-foreground">Your earnings for this order are now in your available balance.</p>
+        <p className="text-xs text-muted-foreground">
+          {received ? "The buyer confirmed receipt: your earnings are in your available balance." : "Your earnings move to your available balance when the buyer confirms receipt."}
+        </p>
       )}
-      {changed && <MockNotice>Preview only — the customer is notified in the app once the backend is connected.</MockNotice>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

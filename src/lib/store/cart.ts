@@ -14,11 +14,13 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { VAT_RATE, COMMISSION_RATE } from "@/lib/format";
-import { priceSellerOrder, type SellerOrderMoney } from "@/lib/money";
+import { percentDiscount, priceSellerOrder, type MoneyRates, type SellerOrderMoney } from "@/lib/money";
 import type { Kobo, LagosArea, ProductType } from "@/lib/types";
 
 export interface CartLine {
   variantId: string;
+  /** Used to match referral-eligible products (older carts may lack it). */
+  productId?: string;
   productSlug: string;
   productName: string;
   productType: ProductType;
@@ -120,22 +122,42 @@ export interface CartTotals {
   total: Kobo;
 }
 
+/** A brand referral link the shopper arrived through (checked again on the server). */
+export interface CartReferral {
+  code: string;
+  brandId: string;
+  brandName: string;
+  /** Basis points: 1000 = 10%. */
+  discountBps: number;
+  /** Eligible products; empty = all of the brand's products. */
+  productIds: string[];
+}
+
+export const DEFAULT_RATES: MoneyRates = { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE };
+
 /**
  * Groups lines by brand. Each group becomes one seller order at checkout and is
- * priced with the shared money rules (lib/money.ts). Display only: the backend
- * re-prices at checkout.
+ * priced with the shared money rules (lib/money.ts). Display only: the server
+ * re-prices at checkout with the same function.
  */
-export function computeTotals(lines: CartLine[]): CartTotals {
+export function computeTotals(lines: CartLine[], rates: MoneyRates = DEFAULT_RATES, referral: CartReferral | null = null): CartTotals {
   const map = new Map<string, CartLine[]>();
   for (const l of lines) map.set(l.brandId, [...(map.get(l.brandId) ?? []), l]);
-  const groups: SellerGroup[] = [...map.values()].map((ls) => ({
-    brandId: ls[0].brandId,
-    brandSlug: ls[0].brandSlug,
-    brandName: ls[0].brandName,
-    brandDeliveryAreas: ls[0].brandDeliveryAreas,
-    lines: ls,
-    ...priceSellerOrder(ls, { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE }),
-  }));
+  const groups: SellerGroup[] = [...map.values()].map((ls) => {
+    let discount = 0;
+    if (referral && referral.brandId === ls[0].brandId) {
+      const eligible = ls.filter((l) => !referral.productIds.length || (l.productId && referral.productIds.includes(l.productId)));
+      discount = percentDiscount(eligible.reduce((n, l) => n + (l.clothingPrice + l.deliveryCost) * l.quantity, 0), referral.discountBps / 100);
+    }
+    return {
+      brandId: ls[0].brandId,
+      brandSlug: ls[0].brandSlug,
+      brandName: ls[0].brandName,
+      brandDeliveryAreas: ls[0].brandDeliveryAreas,
+      lines: ls,
+      ...priceSellerOrder(ls, rates, discount),
+    };
+  });
   return {
     groups,
     buyerPays: groups.reduce((n, g) => n + g.buyerPays, 0),

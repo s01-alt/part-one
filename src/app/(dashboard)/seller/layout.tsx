@@ -8,6 +8,9 @@ const NAV = [
   { href: "/seller", label: "Overview", exact: true },
   { href: "/seller/products", label: "Products" },
   { href: "/seller/orders", label: "Orders" },
+  { href: "/seller/posts", label: "Posts" },
+  { href: "/seller/community", label: "Reviews & comments" },
+  { href: "/seller/referrals", label: "Referral links" },
   { href: "/seller/payouts", label: "Payouts" },
   { href: "/seller/store", label: "Store settings" },
 ];

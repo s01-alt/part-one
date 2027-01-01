@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/app/page-parts";
-import { MockActions } from "@/components/app/mock-actions";
+import { ActionButtons } from "@/components/app/action-buttons";
+import { setProductRemovedAction } from "@/lib/admin/actions";
 import { StatusBadge } from "@/components/app/status-badge";
 import { requireAdmin } from "@/lib/auth/session";
 import { adminListProducts } from "@/lib/data/account";
@@ -43,8 +44,12 @@ export default async function AdminProductsPage() {
                   <StatusBadge status={p.status} />
                 </TableCell>
                 <TableCell>
-                  <MockActions
-                    actions={[{ label: "Remove", result: "Removed", variant: "destructive", confirm: "Remove from marketplace?" }]}
+                  <ActionButtons
+                    actions={
+                      p.status === "removed"
+                        ? [{ label: "Restore", action: setProductRemovedAction.bind(null, p.id, false, "") }]
+                        : [{ label: "Remove", variant: "destructive", confirm: "Remove from marketplace?", action: setProductRemovedAction.bind(null, p.id, true, "Removed by Part One") }]
+                    }
                   />
                 </TableCell>
               </TableRow>

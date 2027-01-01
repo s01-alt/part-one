@@ -1,59 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MockNotice } from "@/components/app/page-parts";
 import { formatNaira } from "@/lib/format";
+import { cancelSellerOrderAction, createReviewAction } from "@/lib/orders/actions";
 import type { Kobo, SellerOrderStatus } from "@/lib/types";
 
 /**
  * Customer actions on one seller order.
- *  - Cancel: only the customer, only before Shipped (pending decision D-013).
- *    Backend: POST /v1/me/seller-orders/:id/cancel → refund via Paystack.
- *  - Review: only after Delivered. Backend: POST /v1/products/:id/reviews.
+ *  - Cancel: only before it ships. Stock goes back; Part One refunds by hand until payments are live.
+ *  - Review: only for delivered items, once per item.
  */
 export function SellerOrderActions({
+  orderId,
+  sellerOrderId,
   status,
-  productNames,
+  lines,
+  reviewableLineIds,
   refundAmount,
 }: {
+  orderId: string;
+  sellerOrderId: string;
   status: SellerOrderStatus;
-  productNames: string[];
-  /** Full seller-order total incl. delivery — refunded on cancellation before shipping (D-018). */
+  lines: { id: string; productName: string }[];
+  reviewableLineIds: string[];
   refundAmount: Kobo;
 }) {
-  const [mode, setMode] = useState<"idle" | "cancel" | "review" | "cancelled" | "reviewed">("idle");
+  const router = useRouter();
+  const [mode, setMode] = useState<"idle" | "cancel" | { review: string }>("idle");
   const [rating, setRating] = useState(5);
+  const [body, setBody] = useState("");
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
   const canCancel = status === "paid" || status === "processing";
-  const canReview = status === "delivered";
+  const reviewable = lines.filter((l) => reviewableLineIds.includes(l.id));
 
-  if (mode === "cancelled") {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">Cancelled. A refund of {formatNaira(refundAmount)} is on its way to your original payment method.</p>
-        <MockNotice>Preview only — nothing was cancelled or refunded.</MockNotice>
-      </div>
-    );
-  }
-  if (mode === "reviewed") {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">Thanks — your review is posted.</p>
-        <MockNotice>Preview only — the review was not saved.</MockNotice>
-      </div>
-    );
-  }
+  const done = (res: { ok: boolean; message?: string; error?: string }) => {
+    setMessage({ ok: res.ok, text: res.ok ? res.message ?? "Done" : res.error ?? "Something went wrong" });
+    if (res.ok) {
+      setMode("idle");
+      setBody("");
+      router.refresh();
+    }
+  };
 
   if (mode === "cancel") {
     return (
       <div className="flex flex-col gap-3 rounded-md border p-4">
         <p className="text-sm">
-          Cancel this part of your order? You&apos;ll get {formatNaira(refundAmount)} back, including delivery, to your
-          original payment method.
+          Cancel this part of your order? You&apos;ll get {formatNaira(refundAmount)} back, including delivery, to your original payment method.
         </p>
         <div className="flex gap-2">
-          <Button variant="destructive" className="h-9" onClick={() => setMode("cancelled")}>
+          <Button variant="destructive" className="h-9" disabled={pending} onClick={() => startTransition(async () => done(await cancelSellerOrderAction(orderId, sellerOrderId)))}>
             Yes, cancel
           </Button>
           <Button variant="outline" className="h-9" onClick={() => setMode("idle")}>
@@ -64,16 +64,17 @@ export function SellerOrderActions({
     );
   }
 
-  if (mode === "review") {
+  if (typeof mode === "object") {
+    const line = lines.find((l) => l.id === mode.review)!;
     return (
       <form
         className="flex flex-col gap-3 rounded-md border p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          setMode("reviewed");
+          startTransition(async () => done(await createReviewAction(orderId, line.id, rating, body)));
         }}
       >
-        <p className="text-sm font-medium">Review {productNames[0]}</p>
+        <p className="text-sm font-medium">Review {line.productName}</p>
         <div className="flex gap-1" role="radiogroup" aria-label="Rating">
           {[1, 2, 3, 4, 5].map((n) => (
             <button
@@ -89,26 +90,39 @@ export function SellerOrderActions({
             </button>
           ))}
         </div>
-        <Textarea required rows={3} placeholder="How's the fit, fabric and quality?" aria-label="Review" />
-        <Button type="submit" className="h-9 w-fit">
-          Post review
-        </Button>
+        <Textarea required rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="How's the fit, fabric and quality?" aria-label="Review" />
+        <div className="flex gap-2">
+          <Button type="submit" className="h-9 w-fit" disabled={pending}>
+            Post review
+          </Button>
+          <Button type="button" variant="ghost" className="h-9" onClick={() => setMode("idle")}>
+            Cancel
+          </Button>
+        </div>
       </form>
     );
   }
 
-  if (!canCancel && !canReview) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {canCancel && (
-        <Button variant="outline" className="h-9" onClick={() => setMode("cancel")}>
-          Cancel this part
-        </Button>
+    <div className="flex flex-col gap-2">
+      {(canCancel || reviewable.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {canCancel && (
+            <Button variant="outline" className="h-9" onClick={() => setMode("cancel")}>
+              Cancel this part
+            </Button>
+          )}
+          {reviewable.map((l) => (
+            <Button key={l.id} variant="outline" className="h-9" onClick={() => setMode({ review: l.id })}>
+              Review {reviewable.length > 1 ? l.productName : "this item"}
+            </Button>
+          ))}
+        </div>
       )}
-      {canReview && (
-        <Button variant="outline" className="h-9" onClick={() => setMode("review")}>
-          Write a review
-        </Button>
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm font-medium" : "text-sm text-destructive"}>
+          {message.text}
+        </p>
       )}
     </div>
   );

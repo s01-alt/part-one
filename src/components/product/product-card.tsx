@@ -24,6 +24,7 @@ export function ProductCard({ product }: { product: ProductWithBrand }) {
           type={product.type}
           tone={product.tone}
           label={product.name}
+          src={product.images[0]?.url}
           className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
         />
         {isNew && (

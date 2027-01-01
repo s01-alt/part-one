@@ -44,3 +44,10 @@ next-env.d.ts
 /src/generated/
 
 !.env.example
+
+# local uploads, dev email outbox, test output
+/.uploads/
+/.dev-mail/
+/test-results/
+/playwright-report/
+/playwright/.cache/

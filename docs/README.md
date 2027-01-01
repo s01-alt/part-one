@@ -15,6 +15,8 @@ provide to make it real.
 | Doc | What it covers |
 |---|---|
 | [version-1-updates.md](version-1-updates.md) | Decisions and build order agreed 2026-12-26. **Wins over decisions.md where they differ.** |
+| [legal-requirements.md](legal-requirements.md) | Founders' agreement, CAC, Paystack limits, holding buyers' money, refunds, data protection, tax. Research notes, not legal advice. |
+| [local-development.md](local-development.md) | Run the app, database, fake payments and the 10 end-to-end tests on your computer. |
 | [decisions.md](decisions.md) | Every product/technical decision: approved, assumed, or open. **Start here.** |
 | [frontend/structure.md](frontend/structure.md) | How the frontend is organised and how mock data gets swapped for the API |
 | [backend/architecture.md](backend/architecture.md) | Proposed backend stack and module layout (pending approval) |

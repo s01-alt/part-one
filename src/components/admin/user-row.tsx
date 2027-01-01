@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
+import { setAdminRoleAction, setUserStatusAction } from "@/lib/admin/actions";
 import type { AdminRole, User } from "@/lib/types";
 
 const ACCESS_OPTIONS: { value: "" | AdminRole; label: string }[] = [
@@ -18,8 +20,8 @@ const ACCESS_OPTIONS: { value: "" | AdminRole; label: string }[] = [
 /**
  * One row of the admin Users table. Admins are not self-registered: a person
  * signs in with Google as a customer, then a Founder grants an admin role here.
- * MOCK: local state only. Backend: PUT /v1/admin/users/:id/admin-role
- * (permission admin.roles.manage, audit-logged, revokes the user's sessions).
+ * Changes are saved by server actions (permission-checked, audit-logged; a
+ * role change signs the user out so it applies at once).
  */
 export function UserRow({
   user,
@@ -34,6 +36,17 @@ export function UserRow({
   const [status, setStatus] = useState(user.status);
   const [pendingRole, setPendingRole] = useState<"" | AdminRole | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>, onOk: () => void) =>
+    startTransition(async () => {
+      const res = await fn();
+      setNote(res.ok ? res.message ?? "Saved" : res.error ?? "Failed");
+      if (res.ok) {
+        onOk();
+        router.refresh();
+      }
+    });
 
   const roleLocked = isSelf || !canManageRoles || Boolean(user.sellerBrandId);
   const label = (v: "" | AdminRole) => ACCESS_OPTIONS.find((o) => o.value === v)!.label;
@@ -55,10 +68,14 @@ export function UserRow({
             Change to {label(pendingRole)}?
             <Button
               className="h-7"
+              disabled={busy}
               onClick={() => {
-                setRole(pendingRole);
+                const to = pendingRole;
+                run(
+                  () => setAdminRoleAction(user.id, to),
+                  () => setRole(to),
+                );
                 setPendingRole(null);
-                setNote("Access updated (preview — not saved)");
               }}
             >
               Confirm
@@ -92,9 +109,13 @@ export function UserRow({
           <Button
             variant={status === "active" ? "destructive" : "outline"}
             className="h-8"
+            disabled={busy}
             onClick={() => {
-              setStatus(status === "active" ? "suspended" : "active");
-              setNote(status === "active" ? "Suspended (preview — not saved)" : "Reactivated (preview — not saved)");
+              const to = status === "active" ? "suspended" : "active";
+              run(
+                () => setUserStatusAction(user.id, to),
+                () => setStatus(to),
+              );
             }}
           >
             {status === "active" ? "Suspend" : "Reactivate"}

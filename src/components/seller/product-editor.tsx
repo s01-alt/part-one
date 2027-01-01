@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
 import { ImagePlus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,34 +9,43 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { MockNotice } from "@/components/app/page-parts";
+import { STYLE_LABELS, TYPE_LABELS, formatNaira, nairaToKobo } from "@/lib/format";
+import { saveProductAction } from "@/lib/seller/actions";
 import { ProductArt } from "@/components/product/product-art";
-import { COMMISSION_RATE, STYLE_LABELS, TYPE_LABELS, VAT_RATE, formatNaira, nairaToKobo } from "@/lib/format";
 import { priceSellerOrder } from "@/lib/money";
 import { PRODUCT_TYPES, STYLE_TAGS, type Color, type Product, type ProductType, type StyleTag } from "@/lib/types";
 
 const MAX_IMAGES = 5;
 
 /**
- * Create / edit a product with its size × colour variants and stock.
- * Backend:
- *  - POST /v1/seller/products, PATCH /v1/seller/products/:id
- *  - PUT  /v1/seller/products/:id/variants  (full variant matrix with stock)
- *  - POST /v1/seller/uploads → presigned S3 URL for each image
+ * Create / edit a product with its size × colour variants, stock and up to 5
+ * photos. Saved by saveProductAction (photos are checked and stored on the server).
  */
-export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: Product; defaultDeliveryCost?: number }) {
+export function ProductEditor({
+  product,
+  defaultDeliveryCost = 0,
+  commissionRate,
+}: {
+  product?: Product;
+  defaultDeliveryCost?: number;
+  /** The live commission rate from settings (0.1 = 10%). */
+  commissionRate: number;
+}) {
+  const router = useRouter();
   const [name, setName] = useState(product?.name ?? "");
   // Naira in the form; stored as kobo. Shoppers see clothing + delivery as one price (D-011).
   const [clothing, setClothing] = useState(product ? product.clothingPrice / 100 : 0);
   const [delivery, setDelivery] = useState((product?.deliveryCost ?? defaultDeliveryCost) / 100);
   const pricing = priceSellerOrder(
     [{ clothingPrice: nairaToKobo(clothing), deliveryCost: nairaToKobo(delivery), quantity: 1 }],
-    { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE },
+    { commissionRate, vatRate: 0 },
   );
   const [type, setType] = useState<ProductType>(product?.type ?? "t-shirt");
   const [styles, setStyles] = useState<StyleTag[]>(product?.styles ?? []);
   const [active, setActive] = useState(product ? product.status === "active" : true);
-  const [imageCount, setImageCount] = useState(product?.images.length ?? 0);
+  const [keptImages, setKeptImages] = useState(product?.images ?? []);
+  const [newFiles, setNewFiles] = useState<{ file: File; url: string }[]>([]);
+  const imageCount = keptImages.length + newFiles.length;
   const [colors, setColors] = useState<Color[]>(
     product ? [...new Map(product.variants.map((v) => [v.color.name, v.color])).values()] : [{ name: "Black", hex: "#111111" }],
   );
@@ -45,7 +55,8 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
   );
   const [newColor, setNewColor] = useState({ name: "", hex: "#888888" });
   const [newSize, setNewSize] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
 
   const total = useMemo(
     () => colors.reduce((n, c) => n + sizes.reduce((m, s) => m + (stock[`${c.name}|${s}`] ?? 0), 0), 0),
@@ -57,7 +68,35 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
       className="flex flex-col gap-8"
       onSubmit={(e) => {
         e.preventDefault();
-        setSaved(true);
+        const form = new FormData(e.currentTarget);
+        const fd = new FormData();
+        fd.set(
+          "payload",
+          JSON.stringify({
+            id: product?.id,
+            name,
+            description: form.get("description"),
+            type,
+            styles,
+            clothingPrice: clothing,
+            deliveryCost: delivery,
+            material: form.get("material"),
+            care: form.get("care"),
+            active,
+            variants: colors.flatMap((c) => sizes.map((sz) => ({ size: sz, colorName: c.name, colorHex: c.hex, stock: stock[`${c.name}|${sz}`] ?? 0 }))),
+            keepImageIds: keptImages.map((i) => i.id),
+          }),
+        );
+        for (const f of newFiles) fd.append("images", f.file);
+        startTransition(async () => {
+          const res = await saveProductAction(fd);
+          setResult(res.ok ? { ok: true, text: res.message ?? "Saved" } : { ok: false, text: res.error });
+          if (res.ok && !product && res.productId) router.push(`/seller/products/${res.productId}?created=1`);
+          else if (res.ok) {
+            setNewFiles([]);
+            router.refresh();
+          }
+        });
       }}
     >
       <section className="grid gap-6 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 lg:grid-cols-2">
@@ -67,7 +106,7 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
             <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} className="h-10" />
           </Row>
           <Row id="description" label="Description">
-            <Textarea id="description" required rows={4} defaultValue={product?.description} />
+            <Textarea id="description" name="description" required rows={4} defaultValue={product?.description} />
           </Row>
           <div className="grid gap-4 sm:grid-cols-2">
             <Row id="clothingPrice" label="Clothing price (₦)">
@@ -97,7 +136,7 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
             <dl className="col-span-full grid grid-cols-[1fr_auto] gap-y-1 rounded-sm bg-background p-3 text-sm ring-1 ring-black/5">
               <dt className="text-muted-foreground">Shoppers see</dt>
               <dd className="font-semibold">{formatNaira(pricing.listedSubtotal)}</dd>
-              <dt className="text-muted-foreground">Part One commission ({Math.round(COMMISSION_RATE * 100)}%)</dt>
+              <dt className="text-muted-foreground">Part One commission ({+(commissionRate * 100).toFixed(2)}%)</dt>
               <dd>−{formatNaira(pricing.commission)}</dd>
               <dt className="text-muted-foreground">You get per sale</dt>
               <dd>{formatNaira(pricing.brandGets)}</dd>
@@ -120,10 +159,10 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
             </Row>
           </div>
           <Row id="material" label="Material">
-            <Input id="material" defaultValue={product?.material} className="h-10" />
+            <Input id="material" name="material" defaultValue={product?.material} className="h-10" />
           </Row>
           <Row id="care" label="Care instructions">
-            <Input id="care" defaultValue={product?.careInstructions} className="h-10" />
+            <Input id="care" name="care" defaultValue={product?.careInstructions} className="h-10" />
           </Row>
         </div>
 
@@ -132,12 +171,12 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
             Images <span className="text-sm font-normal text-muted-foreground">({imageCount}/{MAX_IMAGES})</span>
           </h2>
           <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: imageCount }).map((_, i) => (
-              <div key={i} className="relative">
-                <ProductArt type={type} tone={colors[0]?.hex ?? "#ccc"} variant={i} className="aspect-[4/5] rounded-md" />
+            {keptImages.map((img, i) => (
+              <div key={img.id} className="relative">
+                <ProductArt type={type} tone={colors[0]?.hex ?? "#ccc"} variant={i} src={img.url} label={img.alt} className="aspect-[4/5] rounded-md" />
                 <button
                   type="button"
-                  onClick={() => setImageCount((n) => n - 1)}
+                  onClick={() => setKeptImages((list) => list.filter((x) => x.id !== img.id))}
                   className="absolute right-1 top-1 rounded-full bg-background p-1"
                   aria-label={`Remove image ${i + 1}`}
                 >
@@ -145,16 +184,39 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
                 </button>
               </div>
             ))}
+            {newFiles.map((f, i) => (
+              <div key={f.url} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt="" className="aspect-[4/5] w-full rounded-md object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setNewFiles((list) => list.filter((x) => x.url !== f.url))}
+                  className="absolute right-1 top-1 rounded-full bg-background p-1"
+                  aria-label={`Remove new image ${i + 1}`}
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            ))}
             {imageCount < MAX_IMAGES && (
-              <button
-                type="button"
-                onClick={() => setImageCount((n) => n + 1)}
-                className="flex aspect-[4/5] flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-muted-foreground hover:border-foreground"
-              >
-                <ImagePlus className="size-5" aria-hidden /> Add image
-              </button>
+              <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-muted-foreground hover:border-foreground">
+                <ImagePlus className="size-5" aria-hidden /> Add photo
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="sr-only"
+                  aria-label="Add product photos"
+                  onChange={(e) => {
+                    const picked = [...(e.target.files ?? [])].slice(0, MAX_IMAGES - imageCount);
+                    setNewFiles((list) => [...list, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
             )}
           </div>
+          <p className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 5 MB each. The first photo is the cover.</p>
 
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Styles</legend>
@@ -310,8 +372,12 @@ export function ProductEditor({ product, defaultDeliveryCost = 0 }: { product?: 
       </section>
 
       <div className="flex flex-col gap-3">
-        {saved && <MockNotice />}
-        <Button type="submit" className="h-11 w-fit px-6">
+        {result && (
+          <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-sm font-medium" : "text-sm text-destructive"}>
+            {result.text}
+          </p>
+        )}
+        <Button type="submit" className="h-11 w-fit px-6" disabled={pending}>
           {product ? "Save changes" : "Create product"}
         </Button>
       </div>

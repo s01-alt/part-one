@@ -1,37 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MockNotice } from "@/components/app/page-parts";
+import { FormMessage } from "@/components/app/action-buttons";
+import { updateStoreAction } from "@/lib/seller/actions";
 import { LAGOS_AREAS, type Brand } from "@/lib/types";
 
 /**
- * Storefront + payout settings.
- * Backend: PATCH /v1/seller/store; PUT /v1/seller/bank-account (resolved with
- * Paystack's account-resolve API, then saved as a Paystack transfer recipient).
+ * Storefront and delivery settings, saved by updateStoreAction.
+ * Payout bank details are collected by Part One directly while payouts are
+ * manual (see docs/legal-requirements.md).
  */
 export function StoreSettingsForm({ brand }: { brand: Brand }) {
-  const [saved, setSaved] = useState(false);
+  const [state, action, pending] = useActionState(updateStoreAction, null);
   return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSaved(true);
-      }}
-    >
+    <form action={action} className="flex flex-col gap-6">
       <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
         <h2 className="font-semibold">Storefront</h2>
         <div className="flex items-center gap-4">
-          <span className="flex size-16 items-center justify-center rounded-full font-heading text-2xl uppercase" style={{ backgroundColor: brand.tone }} aria-hidden>
-            {brand.name.slice(0, 1)}
-          </span>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="h-9">Upload logo</Button>
-            <Button type="button" variant="outline" className="h-9">Upload banner</Button>
+          {brand.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.logoUrl} alt="" className="size-16 rounded-full object-cover" />
+          ) : (
+            <span className="flex size-16 items-center justify-center rounded-full font-heading text-2xl uppercase" style={{ backgroundColor: brand.tone }} aria-hidden>
+              {brand.name.slice(0, 1)}
+            </span>
+          )}
+          <div className="grid gap-2 text-sm">
+            <label className="flex items-center gap-2">
+              <span className="w-14">Logo</span>
+              <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" className="text-xs" />
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="w-14">Banner</span>
+              <input type="file" name="banner" accept="image/jpeg,image/png,image/webp" className="text-xs" />
+            </label>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -41,7 +47,7 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
         <F id="tagline" label="Tagline" defaultValue={brand.tagline} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="description">Description</Label>
-          <Textarea id="description" rows={4} defaultValue={brand.description} />
+          <Textarea id="description" name="description" rows={4} defaultValue={brand.description} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <F id="instagram" label="Instagram" defaultValue={brand.socials.instagram} required={false} />
@@ -77,26 +83,16 @@ export function StoreSettingsForm({ brand }: { brand: Brand }) {
         </fieldset>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
+      <section className="flex flex-col gap-2 rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5">
         <h2 className="font-semibold">Payout bank account</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="bank">Bank</Label>
-            <select id="bank" className="h-10 rounded-md border border-input bg-card px-3 text-sm" defaultValue="GTBank">
-              {["Access Bank", "First Bank", "GTBank", "Kuda", "Moniepoint", "OPay", "UBA", "Zenith Bank"].map((b) => (
-                <option key={b}>{b}</option>
-              ))}
-            </select>
-          </div>
-          <F id="accountNumber" label="Account number" inputMode="numeric" pattern="[0-9]{10}" placeholder="10 digits" required={false} />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Current: GTBank ••••4321 · KUNLE DANFO. We confirm the account name with your bank before saving.
+        <p className="text-sm text-muted-foreground">
+          Payouts are sent by Part One by hand for now. Send your bank details to the Part One team; we confirm the
+          account name before the first payout.
         </p>
       </section>
 
-      {saved && <MockNotice />}
-      <Button type="submit" className="h-11 w-fit px-6">
+      <FormMessage state={state} />
+      <Button type="submit" className="h-11 w-fit px-6" disabled={pending}>
         Save settings
       </Button>
     </form>

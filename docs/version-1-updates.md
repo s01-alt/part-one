@@ -22,11 +22,15 @@ First task: update `docs/decisions.md` using the table in "Decisions that change
 
 ## Current state
 
-- The screens exist, but the catalogue, orders and seller data come from `src/lib/mock/*`.
-- Google sign-in is built on `marketplace-v1` (own code, Prisma, Postgres sessions). It needs a database and Google keys.
-- `joinWaitlist` in `src/lib/waitlist/actions.ts` **does not save sign-ups**, but the form accepts them.
-- The live site (`part-one-murex.vercel.app`) appears to run `main`, not `marketplace-v1`.
-- The build of `marketplace-v1` has not been verified. Run it first.
+Updated 2027-01-01. All five build-order steps are built on `marketplace-v1` and covered by 10 end-to-end tests (`npm run test:e2e`, see `docs/local-development.md`).
+
+- Everything reads and writes Postgres through Prisma. `src/lib/mock/*` is only used by the seed script (`npm run db:seed`).
+- Sign-in: Google (needs keys) and 6-digit email codes (needs a Resend key in production). Demo login stays behind `ALLOW_DEMO_LOGIN`.
+- Waitlist sign-ups are saved (`waitlist_entries`).
+- Payments: Paystack **test mode** behind a provider interface, plus a fake provider for development. No live payments.
+- Photos: local folder in development; an S3-compatible bucket is needed in production.
+- New engineering decisions D-057 to D-064 are marked *Assumed*: check them.
+- The live site runs `main`. Nothing from this build has been pushed.
 
 > Note (2026-12-26): since this was written, `marketplace-v1` was merged into `main`
 > (926c065), and its Vercel build passed.

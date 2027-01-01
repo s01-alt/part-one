@@ -1,14 +1,12 @@
 "use server";
 
+import { db } from "@/lib/db/client";
+import { newId } from "@/lib/ids";
 import type { WaitlistRole } from "@/lib/types";
 
 /**
- * Pre-launch waitlist sign-up.
- *
- * The GitHub repo's version was a front-end placeholder (not in use). This
- * server action validates on the server; it does NOT store anything yet
- * because there is no backend. Wire it to POST /v1/waitlist → `waitlist_entries` table
- * (docs/backend/database.md) before relying on it.
+ * Pre-launch waitlist sign-up, saved to `waitlist_entries` (unique email).
+ * Joining twice with the same email keeps one entry and updates its details.
  */
 
 export type WaitlistResult =
@@ -32,7 +30,15 @@ export async function joinWaitlist(input: {
   if (!EMAIL.test(email)) return { ok: false, field: "email", error: "Enter a valid email address." };
   if (!ROLES.includes(input.role)) return { ok: false, field: "role", error: "Pick how you'll use Part One." };
 
-  // TODO(backend): persist { name, email, role: input.role, city } with a unique email constraint.
-  void city;
-  return { ok: true, stored: false };
+  try {
+    await db().waitlistEntry.upsert({
+      where: { email },
+      update: { name, role: input.role, city },
+      create: { id: newId("wl"), name, email, role: input.role, city },
+    });
+  } catch (err) {
+    console.error("[waitlist] could not save:", err);
+    return { ok: false, error: "We couldn't save your spot. Please try again in a minute." };
+  }
+  return { ok: true, stored: true };
 }

@@ -7,7 +7,7 @@ import { SellerOrderActions } from "@/components/account/seller-order-actions";
 import { StatusTimeline } from "@/components/account/status-timeline";
 import { ProductArt } from "@/components/product/product-art";
 import { requireUser } from "@/lib/auth/session";
-import { getMyOrder } from "@/lib/data/account";
+import { getMyOrder, listReviewableLines } from "@/lib/data/account";
 import { formatDate, formatNaira } from "@/lib/format";
 import { confirmReceiptAction } from "@/lib/orders/actions";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
   const user = await requireUser(`/account/orders/${id}`);
   const order = await getMyOrder(user, id);
   if (!order) notFound();
+  const reviewable = await listReviewableLines(user, order.id);
 
   const a = order.shippingAddress;
   return (
@@ -96,8 +97,11 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
                     </form>
                   ))}
                 <SellerOrderActions
+                  orderId={order.id}
+                  sellerOrderId={so.id}
                   status={so.status}
-                  productNames={so.lines.map((l) => l.productName)}
+                  lines={so.lines.map((l) => ({ id: l.id, productName: l.productName }))}
+                  reviewableLineIds={reviewable}
                   refundAmount={so.total}
                 />
               </div>
@@ -127,7 +131,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
           <div className="rounded-sm bg-card shadow-sm ring-1 ring-black/5 p-5 text-sm">
             <h2 className="mb-2 font-semibold">Payment</h2>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1">
-              <dt className="text-muted-foreground">Total paid</dt>
+              <dt className="text-muted-foreground">{order.paymentStatus === "success" ? "Total paid" : "Total"}</dt>
               <dd className="font-semibold">{formatNaira(order.total)}</dd>
               <dt className="text-muted-foreground">Reference</dt>
               <dd className="font-mono text-xs">{order.paymentReference}</dd>
