@@ -30,7 +30,7 @@ Updated 2027-01-01. All five build-order steps are built on `marketplace-v1` and
 - Payments: Paystack **test mode** behind a provider interface, plus a fake provider for development. No live payments.
 - Photos: local folder in development; an S3-compatible bucket is needed in production.
 - New engineering decisions D-057 to D-064 are marked *Assumed*: check them.
-- The live site runs `main`. Nothing from this build has been pushed.
+- The live site runs `main` (https://part-one-murex.vercel.app). Version 1 went live on 2027-01-02 on an empty Supabase database; see `docs/local-development.md` → Production.
 
 > Note (2026-12-26): since this was written, `marketplace-v1` was merged into `main`
 > (926c065), and its Vercel build passed.

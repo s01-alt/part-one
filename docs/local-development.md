@@ -96,3 +96,12 @@ It checks the database, Google, Resend, Paystack (test key only), the photo buck
 - A hosted Postgres (Supabase). Run `npx prisma migrate deploy` against it. The migration turns on row-level security with no policies, so only the server's database user can read tables.
 - `AUTH_SECRET`, `RESEND_API_KEY` + `EMAIL_FROM` (verified domain), Google keys, `STORAGE_DRIVER="s3"` + `S3_*`.
 - Leave `ALLOW_DEMO_LOGIN`, `ALLOW_FAKE_PAYMENTS`, `ALLOW_DEV_OUTBOX` and `ALLOW_LIVE_PAYMENTS` unset.
+
+## Production
+
+- **Site:** Vercel project `part-one`, production branch `main`, https://part-one-murex.vercel.app. Functions run in London (`lhr1`, `vercel.json`) next to the database.
+- **Database:** Supabase project `part-one` (eu-west-2, London). The app signs in as its own role, `partone_app`, which owns the tables; `postgres` is not used by the app. Pooler host `aws-1-eu-west-2.pooler.supabase.com` (6543 for the app, 5432 for migrations). Every table has RLS on with no policies, so Supabase's REST API can't read them.
+- **Settings on Vercel (Production):** `DATABASE_URL`, `DIRECT_URL`, `DATABASE_CA_CERT`, `AUTH_SECRET`, `APP_URL`, `PAYMENT_PROVIDER`. A copy lives in the git-ignored `.env.vercel-production` on the founder's computer. `ALLOW_DEMO_LOGIN`, `ALLOW_FAKE_PAYMENTS`, `ALLOW_DEV_OUTBOX` and `ALLOW_LIVE_PAYMENTS` stay unset.
+- **Preview deployments** (other branches) have no database settings, so their builds fail. That does not affect production.
+- **New migrations:** run `npx prisma migrate deploy` with `DIRECT_URL` from `.env.vercel-production`.
+
