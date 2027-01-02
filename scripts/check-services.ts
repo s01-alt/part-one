@@ -96,6 +96,15 @@ async function main() {
     return `upload and public read work${env("STORAGE_DRIVER") === "s3" ? "" : " (STORAGE_DRIVER is not 's3' yet)"}`;
   });
 
+  await check("Photo storage (Supabase)", ["SUPABASE_URL", "SUPABASE_SECRET_KEY"], async () => {
+    process.env.STORAGE_DRIVER = "supabase";
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const url = await savePhoto(new File([png], "check.png", { type: "image/png" }), "checks");
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`uploaded, but the public URL answered ${res.status}: is the bucket public?`);
+    return "upload and public read work";
+  });
+
   await check("WhatsApp number", ["WHATSAPP_NUMBER"], async () => "set");
 
   for (const k of ["ALLOW_LIVE_PAYMENTS"]) {

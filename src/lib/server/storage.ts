@@ -4,6 +4,9 @@
  *  - STORAGE_DRIVER=local (default in development): files go to ./.uploads and
  *    are served by app/uploads/[...key]/route.ts. Not for production: hosts
  *    like Vercel have no persistent disk.
+ *  - STORAGE_DRIVER=supabase: Supabase Storage's own upload API, using the
+ *    project's secret key (SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_BUCKET).
+ *    The bucket is public for reading; only the server can upload.
  *  - STORAGE_DRIVER=s3: any S3-compatible bucket (AWS S3, Cloudflare R2,
  *    Supabase Storage S3, Backblaze B2). Signed with AWS Signature V4 using
  *    Node crypto only.
@@ -35,12 +38,28 @@ export async function savePhoto(file: File, folder: string): Promise<string> {
   if (!type) throw new UploadError("Photos must be JPEG, PNG or WebP.");
   const key = `${folder.replace(/[^a-zA-Z0-9/_-]/g, "")}/${Date.now()}-${randomBytes(6).toString("hex")}.${TYPES[type]}`;
 
-  if ((process.env.STORAGE_DRIVER ?? "local") === "s3") return putS3(key, bytes, type);
+  const driver = process.env.STORAGE_DRIVER ?? "local";
+  if (driver === "supabase") return putSupabase(key, bytes, type);
+  if (driver === "s3") return putS3(key, bytes, type);
 
   const target = path.join(LOCAL_UPLOAD_DIR, key);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, bytes);
   return `/uploads/${key}`;
+}
+
+async function putSupabase(key: string, body: Uint8Array, contentType: string): Promise<string> {
+  const base = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  const bucket = process.env.SUPABASE_BUCKET || "photos";
+  if (!base || !secret) throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY must be set");
+  const headers: Record<string, string> = { apikey: secret, "Content-Type": contentType, "x-upsert": "false", "cache-control": "31536000" };
+  // Older service_role keys are JWTs and also go in Authorization; new sb_secret_ keys use apikey only.
+  if (secret.startsWith("eyJ")) headers.Authorization = `Bearer ${secret}`;
+  const path = key.split("/").map(encodeURIComponent).join("/");
+  const res = await fetch(`${base}/storage/v1/object/${bucket}/${path}`, { method: "POST", headers, body: Buffer.from(body) });
+  if (!res.ok) throw new Error(`Photo upload failed (${res.status}): ${await res.text()}`);
+  return `${base}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 interface S3Config {
