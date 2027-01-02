@@ -39,8 +39,15 @@ export async function savePhoto(file: File, folder: string): Promise<string> {
   const key = `${folder.replace(/[^a-zA-Z0-9/_-]/g, "")}/${Date.now()}-${randomBytes(6).toString("hex")}.${TYPES[type]}`;
 
   const driver = process.env.STORAGE_DRIVER ?? "local";
-  if (driver === "supabase") return putSupabase(key, bytes, type);
-  if (driver === "s3") return putS3(key, bytes, type);
+  if (driver === "supabase" || driver === "s3") {
+    try {
+      return driver === "supabase" ? await putSupabase(key, bytes, type) : await putS3(key, bytes, type);
+    } catch (err) {
+      // A missing key or a storage outage: show a message instead of crashing the page.
+      console.error("[storage] photo upload failed:", err);
+      throw new UploadError("We couldn't upload your photo right now. Try again in a few minutes.");
+    }
+  }
 
   const target = path.join(LOCAL_UPLOAD_DIR, key);
   await mkdir(path.dirname(target), { recursive: true });
