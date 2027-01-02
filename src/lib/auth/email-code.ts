@@ -66,12 +66,18 @@ export async function requestEmailCode(rawEmail: unknown, ip: string | null): Pr
   await db().emailCode.create({
     data: { id: newId("eml"), email, codeHash: hashCode(email, code), expiresAt: new Date(Date.now() + CODE_TTL_MS), ip },
   });
-  await sendEmail({
-    to: email,
-    subject: `${code} is your Part One sign-in code`,
-    text: `Your Part One sign-in code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for it, ignore this email.`,
-    html: `<p>Your Part One sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>It expires in 10 minutes. If you didn't ask for it, ignore this email.</p>`,
-  });
+  try {
+    await sendEmail({
+      to: email,
+      subject: `${code} is your Part One sign-in code`,
+      text: `Your Part One sign-in code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for it, ignore this email.`,
+      html: `<p>Your Part One sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>It expires in 10 minutes. If you didn't ask for it, ignore this email.</p>`,
+    });
+  } catch (err) {
+    // Email provider missing or down: tell the visitor instead of crashing the page.
+    console.error("[auth] could not send sign-in code:", err);
+    return { ok: false, error: "We couldn't send your code right now. Try again in a few minutes." };
+  }
   return { ok: true };
 }
 
