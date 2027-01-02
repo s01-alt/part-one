@@ -13,7 +13,6 @@ import { brandsNotDeliveringTo, computeTotals, useCart, useCartHydrated, type Ca
 import { useDeliveryArea } from "@/lib/store/delivery-area";
 import { LAGOS_AREAS, type LagosArea } from "@/lib/types";
 
-export const PHONE_CODE_KEY = "partone-phone-code";
 
 /**
  * Checkout:
@@ -27,12 +26,14 @@ export function CheckoutForm({
   defaultName,
   defaultPhone,
   phoneVerified,
+  whatsappNumber,
   rates,
   referral,
 }: {
   defaultName: string;
   defaultPhone: string;
   phoneVerified: boolean;
+  whatsappNumber: string | null;
   rates: MoneyRates;
   referral: CartReferral | null;
 }) {
@@ -43,6 +44,7 @@ export function CheckoutForm({
   const setSavedArea = useDeliveryArea((s) => s.setArea);
   const [area, setArea] = useState<LagosArea | "">(savedArea ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [phoneCode, setPhoneCode] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-lg bg-muted" />;
@@ -70,6 +72,7 @@ export function CheckoutForm({
         if (!area || blocked.length) return;
         const fd = new FormData(e.currentTarget);
         setError(null);
+        setPhoneCode(null);
         startTransition(async () => {
           const res = await checkoutAction({
             lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
@@ -84,13 +87,9 @@ export function CheckoutForm({
             referralCode: referral?.code ?? null,
           });
           if (!res.ok) {
-            setError(res.error);
+            if (res.phoneCode) setPhoneCode(res.phoneCode);
+            else setError(res.error);
             return;
-          }
-          try {
-            if (res.phoneCode) sessionStorage.setItem(PHONE_CODE_KEY, res.phoneCode);
-          } catch {
-            // storage unavailable: the account page shows the code too
           }
           clear();
           window.location.assign(res.authorizationUrl);
@@ -105,7 +104,7 @@ export function CheckoutForm({
             <Field id="phone" label="Phone number" type="tel" placeholder="0803 000 0000" defaultValue={defaultPhone} autoComplete="tel" />
             <span className="text-xs text-muted-foreground">
               Only the brands in this order see it, after payment.{" "}
-              {phoneVerified ? "Verified." : "You'll verify it once on WhatsApp."}
+              {phoneVerified ? "Verified." : "New numbers are verified once on WhatsApp before the first payment."}
             </span>
           </div>
         </div>
@@ -179,8 +178,12 @@ export function CheckoutForm({
           )}
           <dt className="text-muted-foreground">Items, delivery included</dt>
           <dd data-testid="checkout-buyer-pays">{formatNaira(totals.buyerPays)}</dd>
-          <dt className="text-muted-foreground">VAT ({+(rates.vatRate * 100).toFixed(2)}%)</dt>
-          <dd>{formatNaira(totals.vat)}</dd>
+          {rates.vatRate > 0 && (
+            <>
+              <dt className="text-muted-foreground">VAT ({+(rates.vatRate * 100).toFixed(2)}%)</dt>
+              <dd>{formatNaira(totals.vat)}</dd>
+            </>
+          )}
           <dt className="mt-2 text-base font-semibold">Total</dt>
           <dd className="mt-2 text-base font-semibold" data-testid="checkout-total">
             {formatNaira(totals.total)}
@@ -190,6 +193,18 @@ export function CheckoutForm({
           <p className="mt-3 text-xs text-muted-foreground">
             Referral {referral.code} from {referral.brandName} applies only to that brand&apos;s items.
           </p>
+        )}
+        {phoneCode && (
+          <section role="alert" aria-label="Verify your phone" className="mt-3 rounded-sm border-2 border-foreground bg-card p-4 text-sm">
+            <h3 className="font-semibold">Verify your phone to pay</h3>
+            <p className="mt-1">
+              Send this code on WhatsApp{whatsappNumber ? ` to ${whatsappNumber}` : " to Part One"} from the number you entered. We check it by
+              hand, usually within a day. Then come back and tap Pay again: your cart is saved.
+            </p>
+            <p className="mt-3 font-mono text-2xl font-bold tracking-widest" data-testid="phone-code">
+              {phoneCode}
+            </p>
+          </section>
         )}
         {error && (
           <p role="alert" className="mt-3 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">

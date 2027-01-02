@@ -5,9 +5,11 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductArt } from "@/components/product/product-art";
 import { formatNaira } from "@/lib/format";
+import type { MoneyRates } from "@/lib/money";
 import { computeTotals, useCart, useCartHydrated } from "@/lib/store/cart";
 
-export function CartView() {
+/** `rates` come from platform settings (never fixed in code). */
+export function CartView({ rates }: { rates: MoneyRates }) {
   const hydrated = useCartHydrated();
   const lines = useCart((s) => s.lines);
   const setQuantity = useCart((s) => s.setQuantity);
@@ -28,7 +30,7 @@ export function CartView() {
     );
   }
 
-  const totals = computeTotals(lines);
+  const totals = computeTotals(lines, rates);
 
   return (
     <div className="grid gap-10 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0">
@@ -110,8 +112,12 @@ export function CartView() {
         <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
           <dt className="text-muted-foreground">Items, delivery included</dt>
           <dd>{formatNaira(totals.buyerPays)}</dd>
-          <dt className="text-muted-foreground">VAT (7.5%)</dt>
-          <dd>{formatNaira(totals.vat)}</dd>
+          {rates.vatRate > 0 && (
+            <>
+              <dt className="text-muted-foreground">VAT ({+(rates.vatRate * 100).toFixed(2)}%)</dt>
+              <dd>{formatNaira(totals.vat)}</dd>
+            </>
+          )}
           <dt className="mt-2 border-t pt-3 text-base font-semibold">Total</dt>
           <dd className="mt-2 border-t pt-3 text-base font-semibold">{formatNaira(totals.total)}</dd>
         </dl>
@@ -127,7 +133,7 @@ export function CartView() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <span className="flex flex-col leading-tight">
-            <span className="text-xs text-muted-foreground">Total incl. delivery & VAT</span>
+            <span className="text-xs text-muted-foreground">{rates.vatRate > 0 ? "Total incl. delivery & VAT" : "Total incl. delivery"}</span>
             <span className="font-semibold">{formatNaira(totals.total)}</span>
           </span>
           <Button asChild variant="brand" className="h-11 px-6 text-sm">

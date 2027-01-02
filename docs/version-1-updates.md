@@ -29,7 +29,7 @@ Updated 2027-01-01. All five build-order steps are built on `marketplace-v1` and
 - Waitlist sign-ups are saved (`waitlist_entries`).
 - Payments: Paystack **test mode** behind a provider interface, plus a fake provider for development. No live payments.
 - Photos: local folder in development; an S3-compatible bucket is needed in production.
-- New engineering decisions D-057 to D-064 are marked *Assumed*: check them.
+- Engineering decisions D-057 to D-064: D-057, D-059 and D-061 were answered on 2027-01-02 (phone check blocks payment, manual payouts, 3 code tries); the rest are still *Assumed*. No VAT at launch (D-070).
 - The live site runs `main` (https://part-one-murex.vercel.app). Version 1 went live on 2027-01-02 on an empty Supabase database; see `docs/local-development.md` → Production.
 
 > Note (2026-12-26): since this was written, `marketplace-v1` was merged into `main`
@@ -54,7 +54,7 @@ Unchanged: only brands post (D-048), no vendor lock-in (D-001), one login per br
 
 ### Sign-in
 - Google, plus a 6-digit email code sent with Resend. No Apple, no magic link, no SMS.
-- Store only a hash of the code. Expire it after 10 minutes, allow 5 tries, and limit requests per email and per IP.
+- Store only a hash of the code. Expire it after 10 minutes, allow 3 tries (D-061), and limit requests per email and per IP.
 - A correct code creates the same session as Google sign-in (`createSession`). The same verified email opens the same account.
 
 ### Brands
@@ -77,6 +77,7 @@ Unchanged: only brands post (D-048), no vendor lock-in (D-001), one login per br
 ### Phone number
 - Ask for it at the first order, not at sign-up.
 - Verification uses WhatsApp: the app shows a code and the user sends it to Part One's number. For version 1, an admin checks it by hand and marks it verified. No WhatsApp API yet.
+- Buyers must be verified before they pay (D-057, changed 2027-01-02).
 - A brand sees the buyer's name, phone and address only for its own orders, and only after payment is confirmed. Never show the buyer's email.
 
 ### Referral discounts
@@ -137,7 +138,7 @@ Ask Success before building anything that depends on these.
 
 - Final commission rate and base
 - How buyers' money is held, and whose name the account is in
-- ~~VAT: the docs add it on top at checkout, but prices are now meant to be all-in~~ — answered 2026-12-26: VAT is added at checkout (D-054)
+- ~~VAT: the docs add it on top at checkout, but prices are now meant to be all-in~~ — answered 2026-12-26: VAT is added at checkout (D-054); changed 2027-01-02: **no VAT at launch**, rate 0% until switched on in settings (D-070)
 - What happens if a buyer never confirms receipt
 - Whether following your first 3 or 5 brands gives a discount, as well as referral links
 - ~~Customer reposts: keep them, or replace them with brand posts?~~ — answered 2026-12-26: keep them, plus invite links (D-055)

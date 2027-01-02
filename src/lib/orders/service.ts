@@ -41,7 +41,7 @@ export function normaliseNigerianPhone(input: string): string | null {
   return `+234${national}`;
 }
 
-/** Saves the phone and, if it isn't verified yet, creates a WhatsApp check code. */
+/** Saves the phone and, if it isn't verified yet, returns its WhatsApp check code (reusing a pending one). */
 export async function ensurePhoneCheck(userId: string, phone: string): Promise<{ code: string | null }> {
   const user = await db().user.findUniqueOrThrow({ where: { id: userId } });
   if (user.phone === phone && user.phoneVerifiedAt) return { code: null };
@@ -66,8 +66,8 @@ export interface CheckoutInput {
 }
 
 export type CheckoutResult =
-  | { ok: true; orderId: string; reference: string; authorizationUrl: string; phoneCode: string | null }
-  | { ok: false; error: string; blockedBrands?: string[] };
+  | { ok: true; orderId: string; reference: string; authorizationUrl: string }
+  | { ok: false; error: string; blockedBrands?: string[]; phoneCode?: string };
 
 interface ReferralTerms {
   id: string;
@@ -106,6 +106,9 @@ export async function createCheckout(user: User, input: CheckoutInput): Promise<
   if (fullName.length < 2 || line1.length < 3 || city.length < 2) return { ok: false, error: "Fill in your name and full delivery address." };
   if (!(LAGOS_AREAS as readonly string[]).includes(area)) return { ok: false, error: "We deliver in Lagos only. Choose your area." };
   if (!phone) return { ok: false, error: "Enter a Nigerian mobile number, e.g. 0803 000 0000." };
+  // Buyers verify their phone once on WhatsApp before their first payment (D-057, changed 2027-01-02).
+  const { code: phoneCode } = await ensurePhoneCheck(user.id, phone);
+  if (phoneCode) return { ok: false, error: "Verify your phone number on WhatsApp before you pay.", phoneCode };
 
   const wanted = new Map<string, number>();
   for (const l of input.lines ?? []) {
@@ -236,8 +239,6 @@ export async function createCheckout(user: User, input: CheckoutInput): Promise<
     throw err;
   }
 
-  const { code: phoneCode } = await ensurePhoneCheck(user.id, phone);
-
   try {
     const { authorizationUrl } = await provider.initialize({
       reference: created.reference,
@@ -246,7 +247,7 @@ export async function createCheckout(user: User, input: CheckoutInput): Promise<
       callbackUrl: new URL(`/checkout/confirmation?order=${created.orderId}`, process.env.APP_URL || "http://localhost:3000").toString(),
       metadata: { orderId: created.orderId, orderNumber: String(created.number) },
     });
-    return { ok: true, orderId: created.orderId, reference: created.reference, authorizationUrl, phoneCode };
+    return { ok: true, orderId: created.orderId, reference: created.reference, authorizationUrl };
   } catch (err) {
     console.error("[checkout] payment initialize failed:", err);
     await failPayment(created.reference, "Payment could not start");

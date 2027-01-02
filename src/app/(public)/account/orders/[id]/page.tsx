@@ -76,8 +76,12 @@ export default async function OrderDetailPage({ params }: PageProps<"/account/or
                       <dd>−{formatNaira(so.discount)}</dd>
                     </>
                   )}
-                  <dt className="text-muted-foreground">VAT</dt>
-                  <dd>{formatNaira(so.vat)}</dd>
+                  {so.vat > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">VAT</dt>
+                      <dd>{formatNaira(so.vat)}</dd>
+                    </>
+                  )}
                   <dt className="font-medium">Subtotal</dt>
                   <dd className="font-medium">{formatNaira(so.total)}</dd>
                 </dl>

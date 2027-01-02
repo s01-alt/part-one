@@ -40,6 +40,7 @@ rules live in the other docs.
 | 2027-01-02 | Created the **photos bucket**, added the Supabase upload driver, and set you as founder through `FOUNDER_EMAILS`. You picked the Google button, Resend with its test sender, and your Gmail as founder. |
 | 2027-01-02 | Checked everything that doesn't need keys on the live site. Fixed photo uploads crashing the page when the key is missing (`66673e5`). |
 | 2027-01-02 | A Paystack `rk_test_` key was pasted in chat. It works for API calls, but webhooks are signed with the `sk_test_` key, so the site still needs that one (section 8). |
+| 2027-01-02 | Partner's answers (sent as a chat recording) applied: buyers must verify their phone before paying (D-057), manual payouts confirmed (D-059), 3 wrong code tries (D-061), **no VAT at launch** (D-070). The cart now reads the VAT rate from settings instead of a fixed 7.5%. 10/10 end-to-end tests pass. |
 
 ---
 
@@ -77,11 +78,11 @@ Recorded in [decisions.md](decisions.md). The ones from this stretch:
 
 | # | Decision | Why |
 |---|---|---|
-| D-057 | Phone check doesn't block checkout (WhatsApp code, admin marks it verified) | Blocking would lose sales |
+| D-057 | **Buyers verify their phone before paying** (WhatsApp code, admin marks it verified) | Partner's answer, 2027-01-02 |
 | D-058 | Stock is held at checkout, released after 60 minutes unpaid | Stops overselling |
-| D-059 | Brand money goes pending → available → paid out by hand | No automatic transfers in v1 |
+| D-059 | Brand money goes pending → available → paid out by hand | Confirmed 2027-01-02 |
 | D-060 | Payments go through a provider interface; only a verified webhook or an admin marks an order paid | Project rule |
-| D-061 | 6-digit email codes, hashed, with rate limits | Rule: store only hashes |
+| D-061 | 6-digit email codes, hashed, **3 wrong tries**, with rate limits | Partner's answer, 2027-01-02 |
 | D-062 | Photos go through a storage interface, checked by their bytes | A renamed file can't get in |
 | D-063 | Comments and reviews are never cached | Hidden comments disappear at once |
 | D-064 | Demo data (local only) uses real brand names | Replace before showing anyone |
@@ -90,8 +91,9 @@ Recorded in [decisions.md](decisions.md). The ones from this stretch:
 | D-067 | Photos use Supabase Storage's own upload API (secret key) | Simpler than S3 keys; refines D-062 |
 | D-068 | Founder accounts come from `FOUNDER_EMAILS` | No manual database edit |
 | D-069 | If an outside service is down or has no key, show a message instead of crashing | Sign-in email, photo upload and payment start all fail gracefully |
+| D-070 | **No VAT at launch**: rate 0% by default, VAT lines hidden, can be switched on in settings | Partner's answer; turnover of about ₦20m a year is under the ₦100m exemption |
 
-D-057 to D-064 are **Assumed**: they're defaults you can change (section 7).
+D-057, D-059 and D-061 are now approved. D-058 and D-060 to D-064 are still **Assumed**: defaults you can change (section 7).
 
 ---
 
@@ -102,7 +104,7 @@ D-057 to D-064 are **Assumed**: they're defaults you can change (section 7).
 ```
 Email:  enter email → server makes a 6-digit code → stores only HMAC(code, AUTH_SECRET)
         → Resend emails the code → user types it → server compares hashes
-        (10 min expiry, 5 tries) → creates a session
+        (10 min expiry, 3 tries) → creates a session
 Google: /api/auth/google/start → Google consent (PKCE plus a sealed state cookie)
         → /api/auth/google/callback → check the ID token (RS256 signature, issuer,
         audience, expiry, email_verified) → find or create the user by email
@@ -122,6 +124,8 @@ Session: random token in an httpOnly cookie; the database stores only its SHA-25
 
 ```
 Cart → checkout (address, phone)
+  0. Phone not verified yet? Show a P1-XXXXXX code and stop: the buyer sends it
+     on WhatsApp, an admin marks it verified, the buyer taps Pay again.
   1. Check each brand delivers to that area.
   2. Load the referral link, if any; its discount is capped by settings.
   3. Price each brand's part (formulas in section 6). Rates are read from
@@ -174,10 +178,10 @@ vat         = round(VAT rate × buyer_pays)
 total       = buyer_pays + vat                       (what the card is charged)
 ```
 
-Example: a ₦20,000 item with ₦2,000 delivery, no discount, 10% commission and 7.5% VAT:
+Example: a ₦20,000 item with ₦2,000 delivery, no discount and 10% commission:
 - buyer_pays = ₦22,000
 - commission = ₦2,200, so brand_gets = ₦19,800
-- VAT = ₦1,650, so the buyer pays ₦23,650
+- VAT is 0% at launch (D-070), so the buyer pays ₦22,000. If VAT were switched on at 7.5%, it would add ₦1,650, for ₦23,650.
 
 **Stock reservation.** `UPDATE … SET stock = stock − qty WHERE stock >= qty` runs inside the checkout transaction, and the database has a `CHECK (stock >= 0)`, so two buyers can't both get the last item. Unpaid checkouts older than 60 minutes are released at the start of the next checkout, so no scheduled job is needed. If a payment arrives after its checkout expired, the stock is taken again; if it has sold out, founders get a "refund needed" notice.
 
@@ -208,11 +212,15 @@ Recommendations in brackets. Reply by number.
 
 6. A discount for following your first 3 or 5 brands. [Skip it for launch.]
 
-**Assumed defaults to confirm:** D-057 to D-064 (section 4). [Keep all. Add photo resizing soon. Replace real brand names in demo data before any demo.]
+**Stock hold (D-058), waiting on an answer:** the partner said "keep stock for about a few days". Today an *unpaid* checkout holds stock for 60 minutes. Does "a few days" mean unpaid checkouts (which would block other buyers for days), or how long a brand has to ship a paid order? [Keep 60 minutes for unpaid checkouts; if it's about shipping, add a "ship within N days" rule.]
+
+**Other assumed defaults to confirm:** D-060, D-062 to D-064 (section 4). [Keep all. Add photo resizing soon. Replace real brand names in demo data before any demo.]
+
+**Answered 2027-01-02:** D-057 (phone check blocks payment), D-059 (manual payouts), D-061 (3 tries), VAT (none at launch, D-070).
 
 **Legal and tax:**
 
-13. VAT registration or exemption: if Part One is exempt as a small company, charging VAT may be wrong.
+13. VAT: none at launch (D-070), because expected turnover (about ₦20 million a year) is under the ₦100 million exemption. Still ask an accountant whether Part One must register and file anyway, and when to switch VAT on.
 14. A lawyer's review of the Terms and Privacy Policy.
 
 ---

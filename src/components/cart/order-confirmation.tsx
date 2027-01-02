@@ -13,7 +13,7 @@ import type { MarketplaceOrder } from "@/lib/types";
  * webhook, not by this redirect, so while it's pending this page refreshes
  * itself for a short while.
  */
-export function OrderConfirmation({ order, phoneCode, whatsappNumber }: { order: MarketplaceOrder; phoneCode: string | null; whatsappNumber: string | null }) {
+export function OrderConfirmation({ order }: { order: MarketplaceOrder }) {
   const router = useRouter();
   const [tries, setTries] = useState(0);
   const pending = order.paymentStatus === "pending";
@@ -45,18 +45,6 @@ export function OrderConfirmation({ order, phoneCode, whatsappNumber }: { order:
               : "We're waiting for Paystack to confirm your payment. This page updates by itself."}
         </p>
       </div>
-
-      {paid && phoneCode && (
-        <section className="rounded-sm border-2 border-foreground bg-card p-5" aria-label="Verify your phone">
-          <h2 className="font-semibold">One more step: verify your phone on WhatsApp</h2>
-          <p className="mt-1 text-sm">
-            Send this code on WhatsApp{whatsappNumber ? ` to ${whatsappNumber}` : " to Part One"}. We check it by hand, usually within a day.
-          </p>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-widest" data-testid="phone-code">
-            {phoneCode}
-          </p>
-        </section>
-      )}
 
       <section className="rounded-sm border bg-card p-5" aria-label="Order summary">
         <ul className="flex flex-col divide-y">

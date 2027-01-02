@@ -59,12 +59,3 @@ export const TYPE_LABELS: Record<ProductType, string> = {
   accessory: "Accessories",
   other: "Other",
 };
-
-/**
- * Display copies of platform settings for client components (cart preview).
- * The server's PlatformSettings are the source of truth and are saved on each order.
- */
-/** VAT is added on top at checkout (D-054). */
-export const VAT_RATE = 0.075;
-/** Commission on what the buyer pays — leading option, not final (D-022). */
-export const COMMISSION_RATE = 0.1;

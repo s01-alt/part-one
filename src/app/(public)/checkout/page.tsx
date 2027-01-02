@@ -31,6 +31,7 @@ async function CheckoutGate() {
       defaultName={user.name}
       defaultPhone={user.phone ?? ""}
       phoneVerified={Boolean(user.phoneVerified)}
+      whatsappNumber={process.env.WHATSAPP_NUMBER || null}
       rates={{ commissionRate: settings.defaultCommissionRate, vatRate: settings.vatRate }}
       referral={referral && { code: referral.code, brandId: referral.brandId, brandName: referral.brandName, discountBps: referral.discountBps, productIds: referral.productIds }}
     />

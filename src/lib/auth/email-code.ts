@@ -2,7 +2,7 @@
  * Sign-in with a 6-digit email code (docs/version-1-updates.md → Sign-in).
  *
  *  - Only an HMAC of the code is stored (keyed by AUTH_SECRET, bound to the email).
- *  - A code expires after 10 minutes and allows 5 tries.
+ *  - A code expires after 10 minutes and allows 3 tries.
  *  - Requests are limited per email and per IP.
  *  - A correct code creates the same session as Google sign-in, and the same
  *    verified email opens the same account (users.email is unique).
@@ -15,7 +15,7 @@ import { founderEmails, toUser } from "@/lib/auth/store";
 import type { User } from "@/lib/types";
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
-export const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = 3;
 export const RATE_WINDOW_MS = 15 * 60 * 1000;
 export const MAX_CODES_PER_EMAIL = 3;
 /**

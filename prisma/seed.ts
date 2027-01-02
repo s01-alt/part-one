@@ -55,7 +55,7 @@ async function main() {
     return;
   }
 
-  await db.platformSettings.create({ data: { id: "default", commissionRateBps: 1000, vatRateBps: 750, maxReferralDiscountBps: 1000 } });
+  await db.platformSettings.create({ data: { id: "default", commissionRateBps: 1000, vatRateBps: 0, maxReferralDiscountBps: 1000 } });
 
   // Brands first (users reference a brand for one-login-per-brand).
   for (const b of brands) {

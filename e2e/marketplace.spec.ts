@@ -6,6 +6,7 @@ import {
   asEmail,
   checkout,
   closeDb,
+  lastPhoneCode,
   latestCode,
   one,
   payOnFakePaystack,
@@ -80,15 +81,15 @@ test("2. email-code sign-in creates one account and a hashed session", async ({ 
   expect(await sql("select id from users where email = $1", [email])).toHaveLength(1);
 });
 
-test("3. wrong codes are limited to 5 tries, and code requests are rate-limited", async ({ page }) => {
+test("3. wrong codes are limited to 3 tries, and code requests are rate-limited", async ({ page }) => {
   const email = uniqueEmail("limits");
   await requestCode(page, email);
   const right = latestCode(email);
   const wrong = right === "000000" ? "111111" : "000000";
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 3; i++) {
     await page.getByLabel("Sign-in code").fill(wrong);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.locator(ALERT)).toContainText(i < 5 ? `${5 - i} ${5 - i === 1 ? "try" : "tries"} left` : "Too many wrong tries");
+    await expect(page.locator(ALERT)).toContainText(i < 3 ? `${3 - i} ${3 - i === 1 ? "try" : "tries"} left` : "Too many wrong tries");
   }
   // Even the right code no longer works.
   await page.getByLabel("Sign-in code").fill(right);
@@ -235,16 +236,16 @@ test("8. full order: pay → webhook → brand ships → buyer confirms → mone
   const buyer = await asEmail(browser, email);
   await addToCart(buyer, shared.productSlug!);
   const orderId = await checkout(buyer);
+  expect(lastPhoneCode).toMatch(/^P1-\d{6}$/); // a new buyer verified their phone before paying
   await payOnFakePaystack(buyer);
-  await expect(buyer.getByTestId("phone-code")).toHaveText(/^P1-[A-Z0-9]{6}$/);
 
   const order = await one<{ payment_status: string; total: number; vat_rate_bps: number }>(
     "select payment_status, total, vat_rate_bps from orders where id = $1",
     [orderId],
   );
   expect(order.payment_status).toBe("success");
-  expect(order.vat_rate_bps).toBe(750);
-  expect(order.total).toBe(2_500_000 + 187_500); // ₦25,000 + 7.5% VAT
+  expect(order.vat_rate_bps).toBe(0); // no VAT at launch (D-070)
+  expect(order.total).toBe(2_500_000);
   const soId = await sellerOrderId(orderId);
   shared.paidOrderId = orderId;
   shared.paidSellerOrderId = soId;
@@ -288,7 +289,7 @@ test("8. full order: pay → webhook → brand ships → buyer confirms → mone
 test("9. referral link: ₦25,000 at 10% off → buyer pays ₦22,500, commission ₦2,250, brand gets ₦20,250", async ({ browser }) => {
   const founder = await asDemo(browser, "usr_founder");
   await founder.goto("/admin/settings");
-  await founder.getByLabel("VAT added at checkout (%)").fill("0"); // the worked example has no VAT
+  await founder.getByLabel("VAT added at checkout (%)").fill("0"); // no VAT at launch (D-070)
   await founder.getByRole("button", { name: "Save settings" }).click();
   await expect(founder.getByRole("status")).toBeVisible();
   await expect.poll(async () => (await one<{ vat_rate_bps: number }>("select vat_rate_bps from platform_settings")).vat_rate_bps).toBe(0);
@@ -333,9 +334,9 @@ test("9. referral link: ₦25,000 at 10% off → buyer pays ₦22,500, commissio
     await expect(seller.getByText("₦20,250", { exact: true })).toBeVisible();
   } finally {
     await founder.goto("/admin/settings");
-    await founder.getByLabel("VAT added at checkout (%)").fill("7.5");
+    await founder.getByLabel("VAT added at checkout (%)").fill("0");
     await founder.getByRole("button", { name: "Save settings" }).click();
-    await expect.poll(async () => (await one<{ vat_rate_bps: number }>("select vat_rate_bps from platform_settings")).vat_rate_bps).toBe(750);
+    await expect.poll(async () => (await one<{ vat_rate_bps: number }>("select vat_rate_bps from platform_settings")).vat_rate_bps).toBe(0);
   }
 });
 

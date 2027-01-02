@@ -59,8 +59,8 @@ const sections: LegalSection[] = [
       <ul className={ul}>
         <li>All prices are in Nigerian naira (NGN).</li>
         <li>Listed prices include delivery within the areas each Seller covers in Lagos.</li>
-        <li>Value Added Tax (VAT) at 7.5% is added at checkout.</li>
-        <li>You see the full total, including delivery and VAT, before you pay.</li>
+        <li>Part One does not charge Value Added Tax (VAT) at the moment. If that changes, VAT will be shown as a separate line at checkout.</li>
+        <li>You see the full total, including delivery (and VAT, if any), before you pay.</li>
       </ul>
     ),
   },

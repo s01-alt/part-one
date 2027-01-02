@@ -13,7 +13,6 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { VAT_RATE, COMMISSION_RATE } from "@/lib/format";
 import { percentDiscount, priceSellerOrder, type MoneyRates, type SellerOrderMoney } from "@/lib/money";
 import type { Kobo, LagosArea, ProductType } from "@/lib/types";
 
@@ -133,14 +132,13 @@ export interface CartReferral {
   productIds: string[];
 }
 
-export const DEFAULT_RATES: MoneyRates = { commissionRate: COMMISSION_RATE, vatRate: VAT_RATE };
 
 /**
  * Groups lines by brand. Each group becomes one seller order at checkout and is
  * priced with the shared money rules (lib/money.ts). Display only: the server
  * re-prices at checkout with the same function.
  */
-export function computeTotals(lines: CartLine[], rates: MoneyRates = DEFAULT_RATES, referral: CartReferral | null = null): CartTotals {
+export function computeTotals(lines: CartLine[], rates: MoneyRates, referral: CartReferral | null = null): CartTotals {
   const map = new Map<string, CartLine[]>();
   for (const l of lines) map.set(l.brandId, [...(map.get(l.brandId) ?? []), l]);
   const groups: SellerGroup[] = [...map.values()].map((ls) => {

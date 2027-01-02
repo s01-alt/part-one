@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { OrderConfirmation } from "@/components/cart/order-confirmation";
 import { requireUser } from "@/lib/auth/session";
 import { getMyOrder } from "@/lib/data/account";
-import { db } from "@/lib/db/client";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -29,6 +28,5 @@ async function Confirmation({ searchParams }: { searchParams: PageProps<"/checko
       </p>
     );
   }
-  const check = await db().phoneVerification.findFirst({ where: { userId: user.id, status: "pending" }, orderBy: { createdAt: "desc" } });
-  return <OrderConfirmation order={order} phoneCode={check?.code ?? null} whatsappNumber={process.env.WHATSAPP_NUMBER || null} />;
+  return <OrderConfirmation order={order} />;
 }

@@ -22,7 +22,7 @@ discount          = referral discount, ≤ max_referral_discount       (D-004)
 buyer_pays        = listed_subtotal − discount
 commission        = round(buyer_pays × commission_rate)              (D-012, D-022)
 brand_gets        = buyer_pays − commission
-vat               = round(buyer_pays × vat_rate)                     (D-054: added at checkout)
+vat               = round(buyer_pays × vat_rate)                     (D-054; 0% at launch, D-070)
 total             = buyer_pays + vat
 ```
 

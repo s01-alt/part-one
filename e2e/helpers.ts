@@ -86,7 +86,14 @@ export async function addToCart(page: Page, productSlug: string, size = "M") {
   await expect(page.getByRole("button", { name: "Added to cart" })).toBeVisible();
 }
 
-/** Fill the checkout form and start payment; returns the order id once on the (fake) payment page. */
+/** The WhatsApp code shown the last time checkout asked a buyer to verify their phone. */
+export let lastPhoneCode: string | null = null;
+
+/**
+ * Fill the checkout form and start payment; returns the order id once on the (fake) payment page.
+ * A new phone must be verified first (D-057): the code is shown, an admin's approval is simulated
+ * in the database, and Pay is pressed again.
+ */
 export async function checkout(page: Page, area = "Lekki"): Promise<string> {
   await page.goto("/checkout");
   await page.waitForLoadState("networkidle");
@@ -96,6 +103,15 @@ export async function checkout(page: Page, area = "Lekki"): Promise<string> {
   await page.getByLabel("Area (Lagos)").selectOption(area);
   await page.getByLabel("Neighbourhood / landmark").fill("Near the roundabout");
   await page.getByRole("button", { name: /with Paystack/ }).click();
+  const code = page.getByTestId("phone-code");
+  await expect(code.or(page.getByRole("button", { name: "Pay (test)" }))).toBeVisible({ timeout: 20_000 });
+  if (await code.isVisible()) {
+    lastPhoneCode = (await code.textContent())?.trim() ?? null;
+    await expect(page).toHaveURL(/\/checkout$/); // no order or payment started yet
+    await sql("update phone_verifications set status = 'verified', reviewed_at = now() where code = $1", [lastPhoneCode]);
+    await sql("update users set phone_verified_at = now() where id = (select user_id from phone_verifications where code = $1)", [lastPhoneCode]);
+    await page.getByRole("button", { name: /with Paystack/ }).click();
+  }
   await page.waitForURL(/\/dev\/pay\//);
   const reference = decodeURIComponent(new URL(page.url()).pathname.split("/").pop()!);
   const row = await one<{ order_id: string }>("select order_id from payments where reference = $1", [reference]);

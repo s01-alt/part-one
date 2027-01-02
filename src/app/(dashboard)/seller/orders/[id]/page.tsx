@@ -60,7 +60,7 @@ export default async function SellerOrderPage({ params }: PageProps<"/seller/ord
               <dd>{formatNaira(order.deliveryIncluded)}</dd>
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
-              VAT ({formatNaira(order.vat)}) is collected and remitted by Part One. Your money is released after the
+              {order.vat > 0 ? `VAT (${formatNaira(order.vat)}) is collected and remitted by Part One. ` : ""}Your money is released after the
               buyer confirms receipt{order.receivedAt ? " — they confirmed." : "."}
             </p>
           </Panel>

@@ -677,7 +677,7 @@ model Payout {
 model PlatformSettings {
   id                     String   @id @default("default")
   commissionRateBps      Int      @default(1000) @map("commission_rate_bps")
-  vatRateBps             Int      @default(750) @map("vat_rate_bps")
+  vatRateBps             Int      @default(0) @map("vat_rate_bps")
   maxReferralDiscountBps Int      @default(1000) @map("max_referral_discount_bps")
   updatedBy              String?  @map("updated_by")
   updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
