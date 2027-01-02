@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ProductArt } from "@/components/product/product-art";
 import { ProductCard } from "@/components/product/product-card";
 import { SectionHeader } from "@/components/site/page-hero";
+import { ComingSoon } from "@/components/site/coming-soon";
 import { getFacets, listBrandPosts, listBrands, listTrendingProducts } from "@/lib/data/catalog";
 import { PostCard } from "@/components/feed/post-card";
 import { STYLE_LABELS } from "@/lib/format";
@@ -40,6 +41,12 @@ const STYLE_ART: Record<StyleTag, { type: ProductType; tone: string }> = {
   luxury: { type: "jacket", tone: "#1F2A44" },
   grunge: { type: "shirt", tone: "#3B3B3B" },
 };
+
+/** Hero art before any products are live. */
+const HERO_PLACEHOLDER: { id: string; type: ProductType; tone: string }[] = [
+  { id: "hero-a", type: "hoodie", tone: "#2A2A2A" },
+  { id: "hero-b", type: "t-shirt", tone: "#C9B48E" },
+];
 
 const TRUST: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: ShieldCheck, title: "100% authentic", text: "Direct from brands" },
@@ -75,7 +82,8 @@ export default async function HomePage() {
     listBrandPosts(6),
   ]);
   const styleCount = new Map(facets.styles.map((s) => [s.value, s.count]));
-  const heroPieces = popular.filter((p, i) => popular.findIndex((q) => q.type === p.type) === i).slice(0, 2);
+  const uniquePieces = popular.filter((p, i) => popular.findIndex((q) => q.type === p.type) === i).slice(0, 2);
+  const heroPieces = uniquePieces.length === 2 ? uniquePieces : HERO_PLACEHOLDER;
   const trending = popular.slice(0, 5);
 
   return (
@@ -139,11 +147,18 @@ export default async function HomePage() {
       {/* Brand posts (D-005): photos from brands, each linking to a product */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
         <SectionHeader title="From the brands" href="/feed" linkLabel="Community" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {brandPosts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </div>
+        {brandPosts.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {brandPosts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        ) : (
+          <ComingSoon
+            title="First drops coming soon"
+            text="Lagos brands are joining Part One now. Their photo posts will appear here, each linked to the piece so you can shop it."
+          />
+        )}
       </section>
 
       {/* Shop by style */}
@@ -164,7 +179,7 @@ export default async function HomePage() {
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-12 text-white sm:p-4 sm:pt-16">
                   <p className="font-heading text-2xl uppercase leading-none sm:text-3xl">{STYLE_LABELS[s]}</p>
                   <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider">
-                    {styleCount.get(s) ?? 0} items
+                    {styleCount.get(s) ? `${styleCount.get(s)} items` : "Coming soon"}
                   </p>
                 </div>
               </Link>
@@ -177,6 +192,14 @@ export default async function HomePage() {
       <section className="bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <SectionHeader title="Trending brands" href="/brands" linkLabel="View all brands" />
+          {brands.length === 0 && (
+            <ComingSoon
+              dark
+              actions={false}
+              title="Brands are joining"
+              text="Every brand is reviewed before it can sell. Run a Lagos streetwear brand? Apply through Sell on Part One."
+            />
+          )}
           <ul className="no-scrollbar -mx-4 flex items-center gap-10 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:justify-between sm:gap-x-12 sm:gap-y-6 sm:overflow-visible sm:px-0">
             {brands.map((b, i) => (
               <li key={b.id} className="shrink-0">
@@ -198,6 +221,13 @@ export default async function HomePage() {
       {/* Trending pieces */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14">
         <SectionHeader title="Trending pieces" href="/shop" linkLabel="View all" />
+        {trending.length === 0 && (
+          <ComingSoon
+            actions={false}
+            title="Nothing trending yet"
+            text="Once brands list their pieces, the most liked and saved ones show up here."
+          />
+        )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {trending.map((p, i) => (
             <div key={p.id} className={cn(i === 4 && "hidden lg:block", i === 3 && "sm:hidden lg:block")}>

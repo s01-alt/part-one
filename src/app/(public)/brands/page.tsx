@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, Star } from "lucide-react";
 import { listBrands } from "@/lib/data/catalog";
 import { formatCount } from "@/lib/format";
+import { ComingSoon } from "@/components/site/coming-soon";
 
 export const metadata: Metadata = {
   title: "Brands",
@@ -16,6 +17,12 @@ export default async function BrandsPage() {
     <>
       <PageHero title="Brands" description="Every brand on Part One is reviewed and approved before it can sell." />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        {brands.length === 0 && (
+          <ComingSoon
+            title="The first brands are on their way"
+            text="We're reviewing Lagos streetwear brands now. Join the waitlist to hear when they go live, or apply if you run one."
+          />
+        )}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {brands.map((b) => (
             <li key={b.id}>

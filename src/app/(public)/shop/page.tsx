@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ProductGrid } from "@/components/product/product-card";
 import { ShopFilterSidebar, ShopToolbar } from "@/components/shop/shop-filters";
 import { getFacets, listProducts } from "@/lib/data/catalog";
+import { ComingSoon } from "@/components/site/coming-soon";
 import { buildShopHref, parseProductQuery, toUrlState } from "@/lib/data/query";
 
 export const metadata: Metadata = {
@@ -30,6 +31,14 @@ async function ShopResults({ searchParams }: { searchParams: PageProps<"/shop">[
   const query = parseProductQuery(await searchParams);
   const [result, facets] = await Promise.all([listProducts(query), getFacets()]);
   const state = toUrlState(query);
+  if (facets.brands.length === 0) {
+    return (
+      <ComingSoon
+        title="The shop opens soon"
+        text="No pieces are listed yet. Brands are being reviewed now. Join the waitlist for early access to the first drops."
+      />
+    );
+  }
 
   return (
     <div className="flex gap-10">

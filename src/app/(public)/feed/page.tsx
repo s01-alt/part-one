@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/site/page-hero";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ComingSoon } from "@/components/site/coming-soon";
 import { Repeat2 } from "lucide-react";
 import { PostCard } from "@/components/feed/post-card";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -65,6 +66,14 @@ async function FollowingPosts() {
 
 async function Reposts() {
   const feed = await listRepostFeed();
+  if (feed.length === 0) {
+    return (
+      <ComingSoon
+        title="The community starts with the first drop"
+        text="When brands list their pieces, reposts from shoppers show up here. Join the waitlist to be first in."
+      />
+    );
+  }
   return (
     <>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-card p-4 shadow-sm ring-1 ring-black/5">
