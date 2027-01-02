@@ -14,6 +14,7 @@ provide to make it real.
 
 | Doc | What it covers |
 |---|---|
+| [project-status.md](project-status.md) | **Where things stand (2027-01-02):** timeline, what's built, data flow, algorithms, open decisions, your next actions. |
 | [version-1-updates.md](version-1-updates.md) | Decisions and build order agreed 2026-12-26. **Wins over decisions.md where they differ.** |
 | [legal-requirements.md](legal-requirements.md) | Founders' agreement, CAC, Paystack limits, holding buyers' money, refunds, data protection, tax. Research notes, not legal advice. |
 | [local-development.md](local-development.md) | Run the app, database, fake payments and the 10 end-to-end tests on your computer. |
